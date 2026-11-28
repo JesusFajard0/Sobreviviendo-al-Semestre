@@ -10,6 +10,8 @@
 
 #include "core/CompatSFML.hpp"
 #include "core/MenuState.hpp"
+#include "minigames/Minijuego.hpp"
+#include "world/AnimacionState.hpp"
 #include "world/EstadoExploracion.hpp"
 #include "world/IntroState.hpp"
 
@@ -24,6 +26,13 @@ namespace
 
     // Tiempo máximo entre cuadros.
     constexpr float DT_MAXIMO = 0.1f;
+
+    // S3-7: acerca "actual" a "meta" avanzando como maximo "paso".
+    float acercar(float actual, float meta, float paso)
+    {
+        if (actual < meta) return std::min(actual + paso, meta);
+        return std::max(actual - paso, meta);
+    }
 }
 
 Juego::Juego()
@@ -47,6 +56,18 @@ Juego::Juego()
     if (!partida_.fases.cargarDesdeArchivo("data/fases.txt"))
     {
         std::cerr << "[Juego] Hubo problemas al cargar data/fases.txt.\n";
+    }
+
+    // S3-7: musica de fondo en bucle.
+    if (musica_.openFromFile("assets/audio/musica/Lofi.ogg"))
+    {
+        musica_.setLooping(true);
+        musica_.setVolume(volumenMusica_);
+        musica_.play();
+    }
+    else
+    {
+        std::cerr << "[Juego] No se pudo abrir assets/audio/musica/Lofi.ogg.\n";
     }
 
     // S3-8: el juego arranca en el menu de inicio; "Jugar" crea la partida.
@@ -177,6 +198,15 @@ void Juego::procesarEventos()
 void Juego::actualizar(float dt)
 {
     pila_.update(dt);
+
+    // S3-7: silenciar la musica en animaciones (dormir, comer, clase...) y
+    // minijuegos (estudiar, computadora). Sube y baja suavemente.
+    State* cima = pila_.top();
+    const bool silenciar = dynamic_cast<AnimacionState*>(cima) != nullptr ||
+                           dynamic_cast<Minijuego*>(cima) != nullptr;
+    volumenMusica_ = acercar(volumenMusica_, silenciar ? 0.f : VOLUMEN_MUSICA,
+                             VOLUMEN_MUSICA * dt / 0.8f);   // ~0.8 s
+    musica_.setVolume(volumenMusica_);
 
     // S3-5: despues del final, el juego vuelve al menu
     if (partida_.peticion == Partida::Peticion::VolverAlMenu)
