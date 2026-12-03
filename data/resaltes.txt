@@ -1,11 +1,27 @@
 # resalte | idEscena | idActividad | x | y | ancho | alto
-#
-# Rectangulo que se pinta de amarillo cuando el jugador esta en la zona [E]
-# de esa actividad. Una actividad puede tener varios resaltes.
-# Con F3 se ven todos con un borde amarillo tenue.
 
-resalte | apartamento | lavar_platos  | 268 | 172 | 32 | 30
-resalte | apartamento | comer_casa    | 329 | 189 | 16 | 16
-resalte | apartamento | computadora   |  75 | 248 | 30 | 22
-resalte | apartamento | estudiar_casa | 100 | 250 | 22 | 20
-resalte | apartamento | estudiar_casa |  52 | 264 | 16 | 10
+# --- Apartamento ---
+resalte | apartamento   | cama            |  60 | 120 |  60 |  50 | e=88,64
+resalte | apartamento   | puerta          | 560 | 140 |  50 | 100 | e=626,118
+resalte | apartamento   | ducharse        | 305 | 106 |  32 |  22 | e=320,62
+resalte | apartamento   | lavar_platos    | 415 |  70 |  42 |  37 | e=441,53
+resalte | apartamento   | comer_casa      | 337 | 164 |  45 |  38 | e=320,183
+resalte | apartamento   | estudiar_casa   | 248 | 162 |  45 |  42 | e=263,130
+resalte | apartamento   | computadora     |  70 | 246 |  34 |  29 | e=88,232
+resalte | apartamento   | ejercicio       | 306 | 312 |  49 |  32 | e=373,313
+resalte | apartamento   | leer_manual     | 486 | 263 |  54 |  37 | e=524,335
+
+# --- Universidad ---
+resalte | universidad   | puerta          | 294 |  93 |  50 | 100 | e=322,121
+resalte | biblioteca    | puerta          | 295 | 109 |  50 | 100 | e=320,132
+resalte | biblioteca    | estudiar_biblio | 449 | 226 |  50 |  26
+resalte | cafeteria     | puerta          | 560 | 140 |  50 | 100
+resalte | cafeteria     | comer_cafeteria | 295 | 102 |  50 |  26
+
+# --- Salones de Clase ---
+resalte | salon_calculo | puerta          | 560 | 140 |  50 | 100
+resalte | salon_calculo | asistir_clase   | 295 | 162 |  50 |  26
+resalte | salon_fisica  | puerta          | 560 | 140 |  50 | 100
+resalte | salon_fisica  | asistir_clase   | 295 | 162 |  50 |  26
+resalte | laboratorio   | puerta          | 560 | 140 |  50 | 100
+resalte | laboratorio   | asistir_clase   | 295 | 162 |  50 |  26

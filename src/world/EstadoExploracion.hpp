@@ -48,17 +48,26 @@ public:
 private:
     float alfaEscena_  = 255.f;
     float alfaMensaje_ = 0.f;
+    bool fondoNocturno_ = false;
     void cambiarEscena(const std::string& id);
+    void aplicarFondo();
     void abrirMenuDestinos();
     void iniciarBus(const std::string& idDestino);
     void crearObjetos(const std::string& idEscena);
     void usarActividad(const std::string& idActividad);
-    
+
     // Herramienta de zonas (F3): mover y redimensionar puertas y actividades.
     Interactuable* zonaEn(const sf::Vector2f& punto);
     void imprimirZona(const Interactuable& zona);
     void imprimirTodasLasZonas();
-    
+
+    // Herramienta de resaltes (F4): mover/redimensionar cuadro amarillo o mover solo la E con Shift.
+    bool verResaltes_ = false;
+    int resalteActivo_ = -1;
+    bool resalteRedimensionando_ = false;
+    bool resalteMoviendoE_ = false;
+    std::vector<sf::Vector2f> offsetsEF4_;
+
     // Muebles (sprites con colisión en la base).
     void crearMuebles(const std::string& idEscena);
     Mueble* muebleEn(const sf::Vector2f& punto);
@@ -96,7 +105,7 @@ private:
 
     GestorRecursos& recursos_;
     Partida&        partida_;
-    
+
     // S2-8: sistema general de minijuegos.
     RegistroMinijuegos registroMinijuegos_;
     SorteadorMinijuegos sorteadorMinijuegos_;
@@ -118,18 +127,17 @@ private:
     // F3: muestra colisiones y puerta encima del arte.
     bool verColisiones_ = false;
 
-    
     // Herramienta de colisiones (con F3 activo): arrastra el ratón para
     // dibujar un rectángulo; Retroceso borra el último.
     bool arrastrando_ = false;
     sf::Vector2f inicioArrastre_{0.f, 0.f};
     int colisionesNuevas_ = 0;
-    
+
     // Zona (puerta o actividad) que se está moviendo o redimensionando.
     Interactuable* zonaActiva_ = nullptr;
     bool zonaRedimensionando_ = false;
     sf::Vector2f desfaseZona_{0.f, 0.f};
-    
+
     // Muebles (data/muebles.txt): todos y los de la escena actual.
     std::vector<DatosMueble> datosMuebles_;
     std::vector<std::unique_ptr<Mueble>> muebles_;
@@ -138,7 +146,7 @@ private:
     Mueble* muebleActivo_ = nullptr;
     bool muebleAjustandoBase_ = false;
 
-      // Borde amarillo sobre la parte del mueble que se usa (data/resaltes.txt).
+    // Borde amarillo sobre la parte del mueble que se usa (data/resaltes.txt).
     struct Resalte
     {
         std::string escena;
@@ -148,12 +156,13 @@ private:
     std::vector<Resalte> resaltes_;
     void cargarResaltes(const std::string& ruta);
 
-        // S2-3 / S2-4
+    // S2-3 / S2-4
     Asistencia asistencia_;
     Colapso    colapso_;
 
     // S2-5: fin de semana automatico, orden del apartamento y modificador de la semana.
     FinDeSemana finDeSemana_;
+
     // --- Caja de texto modal ---
     bool mostrandoMensaje_ = false;
     sf::RectangleShape fondoMensaje_;
@@ -173,8 +182,10 @@ private:
     bool avisoExamenMostradoHoy = false;
     bool avisoOlvidoExamenMostradoHoy = false;
     bool faltaClaseVerificadaHoy = false;
-// Para controlar la paginación interactiva del manual del estudiante
+
+    // Para controlar la paginación interactiva del manual del estudiante
     int paginaManual_ = 0;
+
     // Ventana donde se dibujó por última vez: hace falta para convertir
     // la posición del ratón (píxeles) a coordenadas lógicas del HUD.
     sf::RenderWindow* ventana_ = nullptr;
