@@ -34,6 +34,8 @@
 #include "minigames/MataLaIntegral.hpp"
 #include "minigames/MemorizaLaSecuencia.hpp"
 #include "minigames/MantenElFoco.hpp"
+#include "minigames/Proyectil.hpp"
+#include "minigames/ArcadeDeBugs.hpp"
 
 
 namespace
@@ -238,6 +240,26 @@ EstadoExploracion::EstadoExploracion(StateStack* pila,
                         if (id == "estudio_generico_2")
                         {
                             return std::make_unique<MemorizaLaSecuencia>(
+                                pila,
+                                fuente(),
+                                std::move(alTerminar)
+                            );
+                        }
+
+                        // S2-8: minijuego definitivo especifico de Fisica.
+                        if (id == "estudio_fisica")
+                        {
+                            return std::make_unique<Proyectil>(
+                                pila,
+                                fuente(),
+                                std::move(alTerminar)
+                            );
+                        }
+
+                        // S2-8: minijuego definitivo de Programacion.
+                        if (id == "estudio_programacion")
+                        {
+                            return std::make_unique<ArcadeDeBugs>(
                                 pila,
                                 fuente(),
                                 std::move(alTerminar)
