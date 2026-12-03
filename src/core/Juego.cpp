@@ -33,6 +33,63 @@ namespace
         if (actual < meta) return std::min(actual + paso, meta);
         return std::max(actual - paso, meta);
     }
+
+    // S3-7: listas de musica (archivos en assets/audio/musica/<nombre>.ogg).
+    const std::vector<std::string> PISTAS_FONDO = { "fondo1", "fondo2", "fondo3", "fondo4" };
+    const std::vector<std::string> PISTAS_DISCO = { "disc1", "disc2", "disc3", "disc4" };
+
+    bool musicaTermino(const sf::Music& m)
+    {
+#if SFML_VERSION_MAJOR >= 3
+        return m.getStatus() == sf::SoundSource::Status::Stopped;
+#else
+        return m.getStatus() == sf::SoundSource::Stopped;
+#endif
+    }
+}
+
+// S3-7: elige al azar otra pista de la lista actual (nunca la misma dos veces
+// seguidas). En la discoteca empieza en un punto al azar de la cancion.
+void Juego::ponerSiguientePista()
+{
+    const int l = static_cast<int>(listaMusica_);
+    const bool disco = (listaMusica_ == ListaMusica::Disco);
+    const std::vector<std::string>& pistas = disco ? PISTAS_DISCO : PISTAS_FONDO;
+
+    if (listaFallida_[l])
+        return;
+
+    std::vector<int> orden;
+    for (int i = 0; i < static_cast<int>(pistas.size()); ++i)
+        if (pistas.size() == 1 || i != ultimaPista_[l])
+            orden.push_back(i);
+    std::shuffle(orden.begin(), orden.end(), azar_);
+
+    musica_.stop();
+    for (const int i : orden)
+    {
+        if (!musica_.openFromFile("assets/audio/musica/" + pistas[i] + ".ogg"))
+            continue;
+
+        musica_.setLooping(false);
+        musica_.setVolume(volumenMusica_);
+
+        if (disco)
+        {
+            const float dur = musica_.getDuration().asSeconds();
+            if (dur > 60.f)
+                musica_.setPlayingOffset(sf::seconds(
+                    std::uniform_real_distribution<float>(0.f, dur - 45.f)(azar_)));
+        }
+
+        musica_.play();
+        ultimaPista_[l] = i;
+        return;
+    }
+
+    listaFallida_[l] = true;
+    std::cerr << "[Juego] No se pudo abrir ninguna pista de musica ("
+              << (disco ? "disc1..4" : "fondo1..4") << ") en assets/audio/musica/.\n";
 }
 
 Juego::Juego()
@@ -58,17 +115,8 @@ Juego::Juego()
         std::cerr << "[Juego] Hubo problemas al cargar data/fases.txt.\n";
     }
 
-    // S3-7: musica de fondo en bucle.
-    if (musica_.openFromFile("assets/audio/musica/Lofi.ogg"))
-    {
-        musica_.setLooping(true);
-        musica_.setVolume(volumenMusica_);
-        musica_.play();
-    }
-    else
-    {
-        std::cerr << "[Juego] No se pudo abrir assets/audio/musica/Lofi.ogg.\n";
-    }
+    // S3-7: musica de fondo aleatoria.
+    ponerSiguientePista();
 
     // S3-8: el juego arranca en el menu de inicio; "Jugar" crea la partida.
     static const sf::Font fuenteVacia;   // por si la fuente no cargo
@@ -177,6 +225,20 @@ void Juego::procesarEventos()
             }
         }
 
+        // S3-7: sonido de click en el menu principal.
+        if (dynamic_cast<MenuState*>(pila_.top()) != nullptr)
+        {
+            bool click = evento->is<sf::Event::MouseButtonPressed>();
+            if (const auto* t = evento->getIf<sf::Event::KeyPressed>())
+            {
+                click = t->code == sf::Keyboard::Key::Up    || t->code == sf::Keyboard::Key::Down ||
+                        t->code == sf::Keyboard::Key::W     || t->code == sf::Keyboard::Key::S    ||
+                        t->code == sf::Keyboard::Key::Enter || t->code == sf::Keyboard::Key::Space;
+            }
+            if (click)
+                recursos_.reproducirSonido("click");
+        }
+
         pila_.handleEvent(*evento);
     }
 
@@ -199,11 +261,26 @@ void Juego::actualizar(float dt)
 {
     pila_.update(dt);
 
-    // S3-7: silenciar la musica en animaciones (dormir, comer, clase...) y
-    // minijuegos (estudiar, computadora). Sube y baja suavemente.
+    // S3-7: musica. Fondo en exploracion; disc1..4 en la animacion de la
+    // discoteca; en las demas animaciones y minijuegos se silencia (con fundido).
     State* cima = pila_.top();
-    const bool silenciar = dynamic_cast<AnimacionState*>(cima) != nullptr ||
+    const auto* anim = dynamic_cast<AnimacionState*>(cima);
+    const bool enDisco = anim != nullptr && anim->tipo() == TipoAnimacion::Discoteca;
+    const bool silenciar = (anim != nullptr && !enDisco) ||
                            dynamic_cast<Minijuego*>(cima) != nullptr;
+
+    const ListaMusica deseada = enDisco ? ListaMusica::Disco : ListaMusica::Fondo;
+    if (deseada != listaMusica_)
+    {
+        listaMusica_ = deseada;      // la animacion de disco dura poco: cambia ya
+        volumenMusica_ = 0.f;
+        ponerSiguientePista();
+    }
+    else if (musicaTermino(musica_))
+    {
+        ponerSiguientePista();       // termino la cancion: sigue otra al azar
+    }
+
     volumenMusica_ = acercar(volumenMusica_, silenciar ? 0.f : VOLUMEN_MUSICA,
                              VOLUMEN_MUSICA * dt / 0.8f);   // ~0.8 s
     musica_.setVolume(volumenMusica_);

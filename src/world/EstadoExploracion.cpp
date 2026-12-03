@@ -430,6 +430,7 @@ void EstadoExploracion::cambiarEscena(const std::string& id)
 
 void EstadoExploracion::iniciarBus(const std::string& idDestino)
 {
+    recursos_.reproducirSonido("bus");   // S3-7
     const Bloque b = tiempo_.bloque();
     const bool esNoche = (b == Bloque::Noche || b == Bloque::Madrugada);
 
@@ -937,10 +938,17 @@ void EstadoExploracion::usarActividad(const std::string& idSolicitada)
         const std::string prefijo = enCafetin ? "comer_cafetin" : "comer_casa";
         const std::string lugar   = enCafetin ? "en el cafetín" : "en casa";
 
+        if (!enCafetin)
+            recursos_.reproducirSonido("comer_casa");   // S3-7
+        else
+            recursos_.reproducirSonido("cafeteria");
         m_stack->pushState(std::make_unique<AnimacionState>(
             m_stack, fuente(), hojaPersonaje, TipoAnimacion::Comer, lugar,
             cargarImagenesAnimacion(recursos_, prefijo)));
     }
+
+    if (fueAClase)
+        recursos_.reproducirSonido("campana");   // S3-7
 
     if (fueAClase)
         m_stack->pushState(std::make_unique<AnimacionState>(
@@ -949,15 +957,21 @@ void EstadoExploracion::usarActividad(const std::string& idSolicitada)
             cargarImagenesAnimacion(recursos_, "clase")));
 
     if (idActividad == "dormir")
+    {
+        recursos_.reproducirSonido("bostezo");   // S3-7
         m_stack->pushState(std::make_unique<AnimacionState>(
             m_stack, fuente(), hojaPersonaje, TipoAnimacion::Dormir, "",
             cargarImagenesAnimacion(recursos_, "dormir")));
+    }
 
     // La siesta usa solo la imagen de luz de dia (dormir_2).
     if (idActividad == "siesta")
+    {
+        recursos_.reproducirSonido("bostezo");   // S3-7
         m_stack->pushState(std::make_unique<AnimacionState>(
             m_stack, fuente(), hojaPersonaje, TipoAnimacion::Siesta, "",
             cargarImagenesAnimacion(recursos_, "dormir", 2)));
+    }
 
     if (idActividad == "discoteca")
         m_stack->pushState(std::make_unique<AnimacionState>(
@@ -965,9 +979,12 @@ void EstadoExploracion::usarActividad(const std::string& idSolicitada)
             cargarImagenesAnimacion(recursos_, "disco")));
 
     if (idActividad == "ducharse")
+    {
+        recursos_.reproducirSonido("ducha");   // S3-7
         m_stack->pushState(std::make_unique<AnimacionState>(
             m_stack, fuente(), hojaPersonaje, TipoAnimacion::Duchar, "",
             cargarImagenesAnimacion(recursos_, "duchar")));
+    }
 
     // S2-6: pantalla con la nota. Va debajo de la animacion del examen: primero
     // se ve la animacion y, al terminar, la nota; al cerrarla, la caja de efectos.
@@ -984,7 +1001,12 @@ void EstadoExploracion::usarActividad(const std::string& idSolicitada)
             m_stack, fuente(), hojaPersonaje, TipoAnimacion::Examen,
             Estadisticas::nombre(materiaExamen),
             cargarImagenesAnimacion(recursos_, "examen"),
-            textoNota, colorNota));
+            textoNota, colorNota,
+            // S3-7: suena al terminar la animacion, cuando se ve la nota.
+            [this, aprobado = examen->aprobado]()
+            {
+                recursos_.reproducirSonido(aprobado ? "wow" : "examen_reprobado");
+            }));
     }
 }
 
@@ -1263,6 +1285,7 @@ void EstadoExploracion::abrirMenuDestinos()
         switch (mapa_.puedeIr(idActual, idDestino, partida_.faseSemestre()))
         {
         case ResultadoCambio::Ok:
+            recursos_.reproducirSonido("puerta_cerrar");   // S3-7
             // S3-4: animación de viaje en autobús entre el apartamento y la universidad
             if ((idActual == "apartamento" && idDestino == "universidad") ||
                 (idActual == "universidad" && idDestino == "apartamento"))
@@ -1721,6 +1744,7 @@ void EstadoExploracion::handleEvent(const sf::Event& event)
     if (puerta != nullptr &&
         puerta->puedeInteractuar(personaje_.hitbox()))
     {
+        recursos_.reproducirSonido("puerta_abrir");   // S3-7
         puerta->interactuar();
         return;
     }
@@ -1749,6 +1773,20 @@ void EstadoExploracion::handleEvent(const sf::Event& event)
     {
         if (rastro->puedeInteractuar(personaje_.hitbox()))
         {
+            // S3-7: sonido segun el estilo (celebracion o tristeza).
+            switch (rastro->estilo())
+            {
+            case EstiloRastro::Feliz:  case EstiloRastro::Globos:
+            case EstiloRastro::Trofeo: case EstiloRastro::Fiesta:
+                recursos_.reproducirSonido("Tada");
+                break;
+            case EstiloRastro::Triste: case EstiloRastro::Nube:
+            case EstiloRastro::Papel:  case EstiloRastro::Tristeza:
+                recursos_.reproducirSonido("fail");
+                break;
+            default:
+                break;
+            }
             rastro->interactuar();
             return;
         }

@@ -10,7 +10,9 @@
 // (o hasta llamar a liberarTodo()).
 
 #include <functional>
+#include <list>
 #include <memory>
+#include <set>
 #include <string>
 
 #include <SFML/Audio.hpp>
@@ -30,6 +32,11 @@ public:
     sf::Texture*     obtenerTextura(const std::string& nombre) const;
     sf::SoundBuffer* obtenerSonido (const std::string& nombre) const;
     sf::Font*        obtenerFuente (const std::string& nombre) const;
+
+    // S3-7: efecto de sonido. "nombre" es el archivo sin extension dentro de
+    // assets/audio/sfx/ (p. ej. "puerta_abrir" -> assets/audio/sfx/puerta_abrir.ogg).
+    // Se carga la primera vez que se pide; si falta, avisa una sola vez y no suena.
+    void reproducirSonido(const std::string& nombre, float volumen = 100.f);
 
     // Libera todos los recursos cargados.
     void liberarTodo();
@@ -74,4 +81,8 @@ private:
     Tabla<sf::Texture>     texturas_;
     Tabla<sf::SoundBuffer> sonidos_;
     Tabla<sf::Font>        fuentes_;
+
+    // S3-7: efectos que estan sonando (se declaran al final: se destruyen antes que los buffers).
+    std::list<sf::Sound> activos_;
+    std::set<std::string> sonidosFallidos_;
 };
