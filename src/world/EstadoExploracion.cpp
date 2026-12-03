@@ -35,6 +35,7 @@
 #include "minigames/SeleccionEstudio.hpp"
 #include "minigames/MataLaIntegral.hpp"
 #include "minigames/MemorizaLaSecuencia.hpp"
+#include "minigames/MantenElFoco.hpp"
 
 namespace
 {
@@ -228,6 +229,15 @@ EstadoExploracion::EstadoExploracion(StateStack* pila,
                         if (id == "estudio_calculo")
                         {
                             return std::make_unique<MataLaIntegral>(
+                                pila,
+                                fuente(),
+                                std::move(alTerminar)
+                            );
+                        }
+                        // S2-8: minijuego definitivo "Manten el Foco".
+                        if (id == "estudio_generico_1")
+                        {
+                            return std::make_unique<MantenElFoco>(
                                 pila,
                                 fuente(),
                                 std::move(alTerminar)

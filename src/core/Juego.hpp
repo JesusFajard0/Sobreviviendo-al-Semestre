@@ -43,4 +43,10 @@ private:
     // Pila de estados (exploración, menús...). Va al final para que
     // se destruya antes que la ventana y los recursos que usa.
     StateStack pila_;
+
+    // S3-7: musica de fondo (se transmite desde el disco, no se carga entera).
+    // Baja a 0 mientras hay una animacion o un minijuego y vuelve despues.
+    sf::Music musica_;
+    float volumenMusica_ = VOLUMEN_MUSICA;
+    static constexpr float VOLUMEN_MUSICA = 40.f;
 };
