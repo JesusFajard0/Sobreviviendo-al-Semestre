@@ -24,6 +24,8 @@ public:
     void update(float dt) override;
     void draw(sf::RenderWindow& window) override;
 
+    TipoFinDeSemana tipo() const { return m_resultado.tipo; }   // S3-7
+
 private:
     void configurarTextos();
     void actualizarImagenes(float dt);

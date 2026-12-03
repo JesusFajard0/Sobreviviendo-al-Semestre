@@ -1,5 +1,6 @@
 #pragma once
 
+#include <random>
 #include <SFML/Graphics.hpp>
 
 #include "core/GestorRecursos.hpp"
@@ -44,9 +45,21 @@ private:
     // se destruya antes que la ventana y los recursos que usa.
     StateStack pila_;
 
-    // S3-7: musica de fondo (se transmite desde el disco, no se carga entera).
-    // Baja a 0 mientras hay una animacion o un minijuego y vuelve despues.
+    // S3-7: musica de fondo aleatoria (se transmite desde el disco).
+    // Fondo: fondo1..4 (exploracion). Disco: disc1..4 (animacion de la discoteca).
+    // Baja a 0 mientras hay otra animacion o un minijuego y vuelve despues.
+    enum class ListaMusica { Fondo = 0, Disco = 1 };
+
+    void ponerSiguientePista();
+
     sf::Music musica_;
-    float volumenMusica_ = VOLUMEN_MUSICA;
-    static constexpr float VOLUMEN_MUSICA = 40.f;
+    float volumenMusica_ = 0.f;                       // entra con fundido
+    static constexpr float VOLUMEN_MUSICA = 100.f;    // escala del fundido; el nivel lo da GestorRecursos
+    ListaMusica listaMusica_ = ListaMusica::Fondo;
+    int  ultimaPista_[2]  = { -1, -1 };
+    bool listaFallida_[2] = { false, false };
+    std::mt19937 azar_{ std::random_device{}() };
+    bool enBusPrevio_ = false;
+    bool enFinSemanaPrevio_ = false;
+    bool enAnimacionPrevia_ = false;   // para cortar los efectos al terminar una animacion
 };
