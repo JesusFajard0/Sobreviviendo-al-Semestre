@@ -5,11 +5,13 @@
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
+#include <fstream>
 #include <functional>
 #include <initializer_list>
 #include <iostream>
 #include <map>
 #include <optional>
+#include <sstream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -37,7 +39,6 @@
 #include "minigames/Proyectil.hpp"
 #include "minigames/ArcadeDeBugs.hpp"
 
-
 namespace
 {
     // Rectángulo entre dos puntos (en cualquier orden), en píxeles enteros y
@@ -61,6 +62,29 @@ namespace
     std::string entero(float valor)
     {
         return std::to_string(std::lround(valor));
+    }
+
+    std::string recortarEspacios(const std::string& texto)
+    {
+        const std::size_t inicio = texto.find_first_not_of(" \t\r\n");
+        if (inicio == std::string::npos)
+            return "";
+        const std::size_t fin = texto.find_last_not_of(" \t\r\n");
+        return texto.substr(inicio, fin - inicio + 1);
+    }
+
+    bool esSinCuadro(const std::string& actividad)
+    {
+        return actividad == "cama" || actividad == "puerta" || actividad == "ducharse";
+    }
+
+    bool escenaOcultaEnMenu(const std::string& idEscena)
+    {
+        return idEscena == "banos_wc" ||
+               idEscena == "parada_bus" ||
+               idEscena == "pasillo_facultad" ||
+               idEscena == "sala_profesores" ||
+               idEscena == "cancha_deportiva";
     }
 }
 
@@ -353,6 +377,8 @@ EstadoExploracion::EstadoExploracion(StateStack* pila,
         std::cerr << "[EstadoExploracion] Hubo problemas al cargar data/muebles.txt.\n";
     }
 
+    cargarResaltes("data/resaltes.txt");
+
     // Avisa si algún objeto apunta a una escena que no existe.
     for (const DatosObjeto& d : datosObjetos_)
     {
@@ -410,6 +436,130 @@ EstadoExploracion::EstadoExploracion(StateStack* pila,
     cambiarEscena(mapa_.raiz());
 }
 
+void EstadoExploracion::cargarResaltes(const std::string& ruta)
+{
+    resaltes_.clear();
+    offsetsEF4_.clear();
+
+    std::ifstream archivo(ruta);
+    if (!archivo.is_open())
+        return;
+
+    std::string linea;
+    int numLinea = 0;
+
+    while (std::getline(archivo, linea))
+    {
+        ++numLinea;
+        const std::string limpia = recortarEspacios(linea);
+        if (limpia.empty() || limpia[0] == '#')
+            continue;
+
+        const char separador = (limpia.find('|') != std::string::npos) ? '|' : ';';
+        std::stringstream ss(limpia);
+        std::string campo;
+        std::vector<std::string> partes;
+
+        while (std::getline(ss, campo, separador))
+            partes.push_back(recortarEspacios(campo));
+
+        if (!partes.empty() && partes[0] == "resalte")
+            partes.erase(partes.begin());
+
+        if (partes.size() < 6)
+        {
+            std::cerr << "[EstadoExploracion] Linea invalida en " << ruta
+                      << ":" << numLinea << '\n';
+            continue;
+        }
+
+        try
+        {
+            Resalte r;
+            r.escena = partes[0];
+            r.actividad = partes[1];
+            float x = std::stof(partes[2]);
+            float y = std::stof(partes[3]);
+            float ancho = std::stof(partes[4]);
+            float alto = std::stof(partes[5]);
+
+            if (esSinCuadro(r.actividad) && ancho <= 0.f && alto <= 0.f)
+            {
+                if (r.actividad == "puerta")
+                {
+                    if (r.escena == "universidad")
+                    {
+                        x = 294.f;
+                        y = 93.f;
+                        ancho = 50.f;
+                        alto = 100.f;
+                    }
+                    else if (r.escena == "biblioteca")
+                    {
+                        x = 295.f;
+                        y = 109.f;
+                        ancho = 50.f;
+                        alto = 100.f;
+                    }
+                    else
+                    {
+                        x = 560.f;
+                        y = 140.f;
+                        ancho = 50.f;
+                        alto = 100.f;
+                    }
+                }
+                else
+                {
+                    x = 60.f;
+                    y = 120.f;
+                    ancho = 60.f;
+                    alto = 50.f;
+                }
+            }
+
+            sf::Vector2f offsetE(ancho * 0.5f, -14.f);
+            if (r.escena == "apartamento")
+            {
+                if (r.actividad == "cama")        offsetE = sf::Vector2f(88.f - x, 64.f - y);
+                else if (r.actividad == "puerta")      offsetE = sf::Vector2f(626.f - x, 118.f - y);
+                else if (r.actividad == "ducharse")    offsetE = sf::Vector2f(320.f - x, 62.f - y);
+                else if (r.actividad == "leer_manual") offsetE = sf::Vector2f(524.f - x, 335.f - y);
+                else if (r.actividad == "ejercicio")   offsetE = sf::Vector2f(329.f - x, 299.f - y);
+            }
+            else if (r.escena == "universidad" && r.actividad == "puerta")
+            {
+                offsetE = sf::Vector2f(322.f - x, 121.f - y);
+            }
+            else if (r.escena == "biblioteca" && r.actividad == "puerta")
+            {
+                offsetE = sf::Vector2f(320.f - x, 132.f - y);
+            }
+
+            if (partes.size() >= 7 && partes[6].rfind("e=", 0) == 0)
+            {
+                const std::string coords = partes[6].substr(2);
+                const std::size_t coma = coords.find(',');
+                if (coma != std::string::npos)
+                {
+                    const float ex = std::stof(recortarEspacios(coords.substr(0, coma)));
+                    const float ey = std::stof(recortarEspacios(coords.substr(coma + 1)));
+                    offsetE = sf::Vector2f(ex - x, ey - y);
+                }
+            }
+
+            r.area = crearRect(x, y, ancho, alto);
+            resaltes_.push_back(std::move(r));
+            offsetsEF4_.push_back(offsetE);
+        }
+        catch (...)
+        {
+            std::cerr << "[EstadoExploracion] Numeros invalidos en " << ruta
+                      << ":" << numLinea << '\n';
+        }
+    }
+}
+
 const sf::Font& EstadoExploracion::fuente() const
 {
     // Si la fuente no cargó, se usa una vacía para no fallar.
@@ -417,6 +567,38 @@ const sf::Font& EstadoExploracion::fuente() const
 
     const sf::Font* f = recursos_.obtenerFuente("principal");
     return (f != nullptr) ? *f : vacia;
+}
+
+void EstadoExploracion::aplicarFondo()
+{
+    if (!escena_)
+        return;
+
+    const DatosEscena* datos = mapa_.datos(escena_->id());
+    if (datos == nullptr)
+        return;
+
+    const std::string base =
+        (datos->fondo.empty() || datos->fondo == "-") ? datos->id : datos->fondo;
+
+    const Bloque b = tiempo_.bloque();
+    const bool noche = (b == Bloque::Noche || b == Bloque::Madrugada);
+
+    // De noche se usa <id>_noche.png si existe; si no, el de día.
+    std::string nombre = base;
+    if (noche && std::filesystem::exists("assets/backgrounds/" + base + "_noche.png"))
+        nombre = base + "_noche";
+
+    const std::string clave = "fondo_" + nombre;
+    const std::string ruta  = "assets/backgrounds/" + nombre + ".png";
+
+    if (recursos_.obtenerTextura(clave) == nullptr && std::filesystem::exists(ruta))
+        recursos_.cargarTextura(clave, ruta);
+
+    if (const sf::Texture* fondo = recursos_.obtenerTextura(clave))
+        escena_->ponerFondo(*fondo);
+
+    fondoNocturno_ = noche;
 }
 
 void EstadoExploracion::cambiarEscena(const std::string& id)
@@ -432,18 +614,7 @@ void EstadoExploracion::cambiarEscena(const std::string& id)
 
     escena_ = std::make_unique<Escena>(*datos, mapa_.rectangulos(id), [this]() { abrirMenuDestinos(); });
 
-    // Arte de fondo (opcional): assets/backgrounds/<id>.png
-    const std::string nombreFondo = (datos->fondo.empty() || datos->fondo == "-") ? id : datos->fondo;
-    const std::string claveFondo = "fondo_" + nombreFondo;
-    const std::string rutaFondo = "assets/backgrounds/" + nombreFondo + ".png";
-
-    if (recursos_.obtenerTextura(claveFondo) == nullptr && std::filesystem::exists(rutaFondo))
-    {
-        recursos_.cargarTextura(claveFondo, rutaFondo);
-    }
-
-    if (const sf::Texture* fondo = recursos_.obtenerTextura(claveFondo))
-        escena_->ponerFondo(*fondo);
+    aplicarFondo();
 
     // Transición suave al entrar en la nueva escena.
     alfaEscena_ = 0.f;
@@ -452,6 +623,11 @@ void EstadoExploracion::cambiarEscena(const std::string& id)
     arrastrando_ = false;
     zonaActiva_ = nullptr;
     zonaRedimensionando_ = false;
+    muebleActivo_ = nullptr;
+    muebleAjustandoBase_ = false;
+    resalteActivo_ = -1;
+    resalteRedimensionando_ = false;
+    resalteMoviendoE_ = false;
     personaje_.colocar(escena_->spawn());
 
     crearObjetos(id);
@@ -574,6 +750,7 @@ void EstadoExploracion::usarActividad(const std::string& idSolicitada)
                 ? "dormir"
                 : "siesta";
     }
+
     // --------------------------------------------------------
     // S2-8: apertura de minijuegos desde las actividades.
     // --------------------------------------------------------
@@ -771,7 +948,6 @@ void EstadoExploracion::usarActividad(const std::string& idSolicitada)
     // --------------------------------------------------------
     // Fin de la integracion S2-8.
     // --------------------------------------------------------
-
 
     // --- LECTURA DEL MANUAL DEL ESTUDIANTE (Inicia la Pág. 1, continúa en handleEvent) ---
     if (idActividad == "leer_manual")
@@ -1275,6 +1451,9 @@ void EstadoExploracion::abrirMenuDestinos()
 
     for (Destino d : mapa_.destinos(idActual, partida_.faseSemestre()))
     {
+        if (escenaOcultaEnMenu(d.id))
+            continue;
+
         const bool abierto = partida_.fases.escenaPermitida(d.id);
 
         if (d.esAnimacion)
@@ -1428,8 +1607,13 @@ void EstadoExploracion::crearMuebles(const std::string& idEscena)
         if (textura == nullptr)
             continue;   // cargarTextura ya avisó en la consola
 
+        // Si el valor es mayor que 3 se toma como ancho en píxeles del juego.
+        float escala = d.escala;
+        if (escala > 3.f)
+            escala = escala / static_cast<float>(textura->getSize().x);
+
         auto mueble = std::make_unique<Mueble>(
-            *textura, d.sprite, d.x, d.y, d.escala, d.baseAlto);
+            *textura, d.sprite, d.x, d.y, escala, d.baseAlto);
 
         muebles_.push_back(std::move(mueble));
     }
@@ -1462,7 +1646,7 @@ void EstadoExploracion::imprimirMueble(const Mueble& mueble)
 
     std::cout << "mueble | " << escena_->id() << " | " << mueble.nombre()
               << " | " << entero(p.x) << " | " << entero(p.y)
-              << " | " << mueble.escala()
+              << " | " << entero(tamanoRect(mueble.area()).x)
               << " | " << entero(mueble.baseAlto()) << std::endl;
 }
 
@@ -1529,7 +1713,7 @@ void EstadoExploracion::handleEvent(const sf::Event& event)
         return;
     }
 
-    // Clic: botón del HUD y herramientas de F3 (colisiones, zonas y muebles).
+    // Clic: botón del HUD y herramientas de F3 (colisiones, zonas y muebles) / F4 (resaltes y E).
     if (const auto* raton = event.getIf<sf::Event::MouseButtonPressed>())
     {
         if (ventana_ == nullptr)
@@ -1544,6 +1728,84 @@ void EstadoExploracion::handleEvent(const sf::Event& event)
         const bool ctrl =
             sf::Keyboard::isKeyPressed(sf::Keyboard::Key::LControl) ||
             sf::Keyboard::isKeyPressed(sf::Keyboard::Key::RControl);
+
+        if (verResaltes_ && escena_)
+        {
+            resalteActivo_ = -1;
+            resalteRedimensionando_ = false;
+            resalteMoviendoE_ = false;
+
+            // Shift + clic izquierdo: mueve SOLO la E (nunca el cuadro amarillo).
+            if (shift && raton->button == sf::Mouse::Button::Left)
+            {
+                int candidatoCercano = -1;
+                float mejorDist = 48.f;
+
+                for (int i = static_cast<int>(resaltes_.size()) - 1; i >= 0; --i)
+                {
+                    if (resaltes_[i].escena != escena_->id())
+                        continue;
+
+                    if (static_cast<std::size_t>(i) >= offsetsEF4_.size())
+                        offsetsEF4_.resize(resaltes_.size(), sf::Vector2f(16.f, -14.f));
+
+                    const sf::Vector2f posArea = posicionRect(resaltes_[i].area);
+                    const sf::Vector2f posE = posArea + offsetsEF4_[i];
+                    const sf::FloatRect cajaE = crearRect(posE.x - 18.f, posE.y - 14.f, 36.f, 28.f);
+
+                    if (cajaE.contains(p))
+                    {
+                        resalteActivo_ = i;
+                        resalteMoviendoE_ = true;
+                        desfaseZona_ = p - posE;
+                        break;
+                    }
+
+                    const float dist = std::hypot(p.x - posE.x, p.y - posE.y);
+                    if (dist < mejorDist)
+                    {
+                        mejorDist = dist;
+                        candidatoCercano = i;
+                    }
+                }
+
+                if (resalteActivo_ < 0 && candidatoCercano >= 0)
+                {
+                    const sf::Vector2f posE = posicionRect(resaltes_[candidatoCercano].area) + offsetsEF4_[candidatoCercano];
+                    resalteActivo_ = candidatoCercano;
+                    resalteMoviendoE_ = true;
+                    desfaseZona_ = p - posE;
+                }
+
+                return;
+            }
+
+            // Sin Shift: clic izquierdo mueve el cuadro amarillo; clic derecho redimensiona el cuadro amarillo.
+            if (!shift &&
+                (raton->button == sf::Mouse::Button::Left ||
+                 raton->button == sf::Mouse::Button::Right))
+            {
+                resalteRedimensionando_ = (raton->button == sf::Mouse::Button::Right);
+
+                for (int i = static_cast<int>(resaltes_.size()) - 1; i >= 0; --i)
+                {
+                    if (resaltes_[i].escena != escena_->id())
+                        continue;
+
+                    if (static_cast<std::size_t>(i) >= offsetsEF4_.size())
+                        offsetsEF4_.resize(resaltes_.size(), sf::Vector2f(16.f, -14.f));
+
+                    if (resaltes_[i].area.contains(p))
+                    {
+                        resalteActivo_ = i;
+                        if (!resalteRedimensionando_)
+                            desfaseZona_ = p - posicionRect(resaltes_[i].area);
+                        break;
+                    }
+                }
+            }
+            return;
+        }
 
         if (raton->button == sf::Mouse::Button::Left)
         {
@@ -1614,9 +1876,37 @@ void EstadoExploracion::handleEvent(const sf::Event& event)
         return;
     }
 
-    // Al soltar el botón se cierra el rectángulo y se agrega a la escena.
+    // Al soltar el botón se cierra el arrastre y se imprime la línea correspondiente.
     if (const auto* suelta = event.getIf<sf::Event::MouseButtonReleased>())
     {
+        if (verResaltes_ && escena_ && resalteActivo_ >= 0 &&
+            resalteActivo_ < static_cast<int>(resaltes_.size()))
+        {
+            const sf::Mouse::Button esperado =
+                (resalteMoviendoE_ || !resalteRedimensionando_)
+                    ? sf::Mouse::Button::Left
+                    : sf::Mouse::Button::Right;
+
+            if (suelta->button == esperado)
+            {
+                const Resalte& r = resaltes_[resalteActivo_];
+                const sf::Vector2f pos = posicionRect(r.area);
+                const sf::Vector2f tam = tamanoRect(r.area);
+                const sf::Vector2f posE = pos + offsetsEF4_[resalteActivo_];
+
+                std::cout << "resalte | " << r.escena << " | " << r.actividad
+                          << " | " << entero(pos.x) << " | " << entero(pos.y)
+                          << " | " << entero(tam.x) << " | " << entero(tam.y)
+                          << " | e=" << entero(posE.x) << ',' << entero(posE.y)
+                          << std::endl;
+
+                resalteActivo_ = -1;
+                resalteRedimensionando_ = false;
+                resalteMoviendoE_ = false;
+            }
+            return;
+        }
+
         if (muebleActivo_ != nullptr &&
             suelta->button == (muebleAjustandoBase_ ? sf::Mouse::Button::Right
                                                     : sf::Mouse::Button::Left))
@@ -1654,9 +1944,48 @@ void EstadoExploracion::handleEvent(const sf::Event& event)
         return;
     }
 
-    // Mientras se arrastra una zona, sigue al ratón.
+    // Mientras se arrastra una zona o resalte, sigue al ratón.
     if (const auto* mueve = event.getIf<sf::Event::MouseMoved>())
     {
+        if (verResaltes_ && escena_ && ventana_ != nullptr &&
+            resalteActivo_ >= 0 && resalteActivo_ < static_cast<int>(resaltes_.size()))
+        {
+            const sf::Vector2f p = ventana_->mapPixelToCoords(mueve->position);
+            Resalte& r = resaltes_[resalteActivo_];
+            const sf::Vector2f pos = posicionRect(r.area);
+            const sf::Vector2f tam = tamanoRect(r.area);
+
+            if (resalteMoviendoE_)
+            {
+                // Mueve SOLO la E; r.area permanece intacto.
+                const sf::Vector2f nuevaPosE(
+                    std::round(p.x - desfaseZona_.x),
+                    std::round(p.y - desfaseZona_.y));
+                offsetsEF4_[resalteActivo_] = nuevaPosE - pos;
+            }
+            else if (resalteRedimensionando_)
+            {
+                // Redimensiona SOLO el cuadro amarillo; posE queda fijo en pantalla.
+                const sf::Vector2f posEActual = pos + offsetsEF4_[resalteActivo_];
+                const sf::Vector2f nuevoTam(
+                    std::max(4.f, std::round(p.x - pos.x)),
+                    std::max(4.f, std::round(p.y - pos.y)));
+                r.area = crearRect(pos.x, pos.y, nuevoTam.x, nuevoTam.y);
+                offsetsEF4_[resalteActivo_] = posEActual - pos;
+            }
+            else
+            {
+                // Mueve SOLO el cuadro amarillo; posE queda fijo en pantalla.
+                const sf::Vector2f posEActual = pos + offsetsEF4_[resalteActivo_];
+                const sf::Vector2f nuevaPos(
+                    std::round(p.x - desfaseZona_.x),
+                    std::round(p.y - desfaseZona_.y));
+                r.area = crearRect(nuevaPos.x, nuevaPos.y, tam.x, tam.y);
+                offsetsEF4_[resalteActivo_] = posEActual - nuevaPos;
+            }
+            return;
+        }
+
         if (muebleActivo_ != nullptr && ventana_ != nullptr && escena_)
         {
             const sf::Vector2f p = ventana_->mapPixelToCoords(mueve->position);
@@ -1711,8 +2040,39 @@ void EstadoExploracion::handleEvent(const sf::Event& event)
         verColisiones_ = !verColisiones_;
 
         if (verColisiones_)
+        {
+            verResaltes_ = false;
+            resalteActivo_ = -1;
+            resalteRedimensionando_ = false;
+            resalteMoviendoE_ = false;
             std::cout << "[colisiones] Arrastra con clic izquierdo para dibujar; "
                          "Retroceso borra la ultima.\n";
+        }
+        return;
+    }
+
+    if (tecla->code == sf::Keyboard::Key::F4)
+    {
+        verResaltes_ = !verResaltes_;
+        resalteActivo_ = -1;
+        resalteRedimensionando_ = false;
+        resalteMoviendoE_ = false;
+
+        if (verResaltes_)
+        {
+            verColisiones_ = false;
+            arrastrando_ = false;
+            zonaActiva_ = nullptr;
+            zonaRedimensionando_ = false;
+            muebleActivo_ = nullptr;
+            muebleAjustandoBase_ = false;
+            std::cout << "[resaltes] Modo F4 activo: clic izq mueve cuadro, clic der redimensiona cuadro, "
+                         "Shift+clic izq mueve solo la [E].\n";
+        }
+        else
+        {
+            std::cout << "[resaltes] Modo F4 desactivado.\n";
+        }
         return;
     }
 
@@ -1804,6 +2164,12 @@ void EstadoExploracion::update(float dt)
     // Fin de semana, fin de semestre y escenas que cierran (los provoque una
     // actividad o una tecla de depuración).
     revisarEventosTiempo();
+    {
+        const Bloque b = tiempo_.bloque();
+        const bool noche = (b == Bloque::Noche || b == Bloque::Madrugada);
+        if (escena_ && noche != fondoNocturno_)
+            aplicarFondo();
+    }
 
     // S2-4: colapso por estadisticas extremas (espera a que se cierre la caja).
     revisarColapso();
@@ -1886,8 +2252,8 @@ void EstadoExploracion::draw(sf::RenderWindow& window)
     {
         if (verColisiones_)
             objeto->dibujar(window, fuente());                 // rectángulo, nombre y [E]
-        else
-            objeto->Interactuable::dibujar(window, fuente());  // solo el aviso [E]
+        else if (!verResaltes_)
+            objeto->Interactuable::dibujar(window, fuente());  // sin duplicar la [E] vieja
     }
 
     // S3-6: los NPCs con los pies mas arriba que el personaje van detras de el;
@@ -1914,6 +2280,69 @@ void EstadoExploracion::draw(sf::RenderWindow& window)
     {
         if (m->yPies() > yPiesPersonaje)
             m->dibujar(window);
+    }
+
+    // Borde amarillo y [E] del resalte (controlados y editables con F4).
+    for (std::size_t i = 0; i < resaltes_.size(); ++i)
+    {
+        const Resalte& r = resaltes_[i];
+        if (r.escena != escena_->id())
+            continue;
+
+        bool activo = false;
+        if (r.actividad == "puerta")
+        {
+            if (Puerta* puerta = escena_->puerta())
+                activo = puerta->avisoVisible();
+        }
+        else
+        {
+            for (const std::unique_ptr<ObjetoActividad>& objeto : objetos_)
+            {
+                if (objeto->idActividad() == r.actividad && objeto->avisoVisible())
+                {
+                    activo = true;
+                    break;
+                }
+            }
+        }
+
+        const bool seleccionado = (verResaltes_ && static_cast<int>(i) == resalteActivo_);
+        const bool visibleEnEdicion = verColisiones_ || verResaltes_;
+
+        if (!activo && !visibleEnEdicion)
+            continue;
+
+        const bool sinCuadro = esSinCuadro(r.actividad);
+
+        if (!sinCuadro)
+        {
+            sf::RectangleShape marco(tamanoRect(r.area));
+            marco.setPosition(posicionRect(r.area));
+            marco.setFillColor(sf::Color(255, 230, 0, seleccionado ? 80 : (activo ? 50 : 20)));
+            marco.setOutlineColor(seleccionado ? sf::Color(255, 255, 160)
+                                               : sf::Color(255, 230, 0, (activo || verResaltes_) ? 255 : 110));
+            marco.setOutlineThickness(seleccionado ? 2.f : 1.f);
+            window.draw(marco);
+        }
+
+        if (i >= offsetsEF4_.size())
+            offsetsEF4_.resize(resaltes_.size(), sf::Vector2f(16.f, -14.f));
+
+        const sf::Vector2f posE = posicionRect(r.area) + offsetsEF4_[i];
+
+        sf::Text etiquetaE(fuente(), "[E]", 40);
+        etiquetaE.setScale(sf::Vector2f(0.5f, 0.5f));
+        etiquetaE.setFillColor(verResaltes_ && seleccionado && resalteMoviendoE_
+            ? sf::Color(120, 255, 170)
+            : sf::Color::Yellow);
+
+        const sf::FloatRect bE = etiquetaE.getLocalBounds();
+        etiquetaE.setOrigin(sf::Vector2f(
+            posicionRect(bE).x + tamanoRect(bE).x * 0.5f,
+            posicionRect(bE).y + tamanoRect(bE).y * 0.5f));
+        etiquetaE.setPosition(posE);
+        window.draw(etiquetaE);
     }
 
     // F3: base de cada mueble (la parte que bloquea el paso).
