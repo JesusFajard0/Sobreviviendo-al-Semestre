@@ -27,6 +27,7 @@
 #include "world/ClaseState.hpp"
 #include "world/ExamenState.hpp"
 #include "world/FinDeSemanaState.hpp"
+#include "ui/MenuPausa.hpp"
 #include "ui/ResumenState.hpp"
 #include "world/MenuDestinos.hpp"
 #include "minigames/MinijuegoPrueba.hpp"
@@ -1089,6 +1090,12 @@ void EstadoExploracion::revisarEventosTiempo()
         std::cout << "[Tiempo] Fin de semana (" << fin.nombre << "): empieza la semana "
                   << tiempo_.semana() << " (termino la " << semanaQueTermina << ").\n";
 
+        // S3-7: sonido del fin de semana (la rumba usa la musica de discoteca, en Juego).
+        if (fin.tipo == TipoFinDeSemana::Aseo)
+            recursos_.reproducirSonido("fin_aseo");
+        else if (fin.tipo == TipoFinDeSemana::Estudio)
+            recursos_.reproducirSonido("fin_estudio");
+
         const char* prefijo = "fin_aseo";
         if (fin.tipo == TipoFinDeSemana::Rumba)
             prefijo = "fin_rumba";
@@ -1694,6 +1701,15 @@ void EstadoExploracion::handleEvent(const sf::Event& event)
         return;
 
     hud_.teclaPresionada(tecla->code);   // Tab abre/cierra el panel
+
+    // S3-7: Esc abre la pausa (con los volumenes).
+    if (tecla->code == sf::Keyboard::Key::Escape)
+    {
+        m_stack->pushState(std::make_unique<MenuPausa>(
+            m_stack, fuente(), recursos_,
+            [this]() { partida_.peticion = Partida::Peticion::VolverAlMenu; }));
+        return;
+    }
 
     teclaDepuracion(tecla->code, tecla->shift);   // TEMPORAL (S1-7)
 

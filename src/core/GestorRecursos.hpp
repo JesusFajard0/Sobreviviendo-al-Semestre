@@ -14,6 +14,7 @@
 #include <memory>
 #include <set>
 #include <string>
+#include <utility>
 
 #include <SFML/Audio.hpp>
 #include <SFML/Graphics.hpp>
@@ -37,6 +38,21 @@ public:
     // assets/audio/sfx/ (p. ej. "puerta_abrir" -> assets/audio/sfx/puerta_abrir.ogg).
     // Se carga la primera vez que se pide; si falta, avisa una sola vez y no suena.
     void reproducirSonido(const std::string& nombre, float volumen = 100.f);
+
+    // S3-7: corta los efectos que esten sonando con ese nombre.
+    void detenerSonido(const std::string& nombre);
+
+    // S3-7: volumenes (0 a 100) que cambia el menu de pausa.
+    float volumenMusica()  const { return volumenMusica_; }
+    float volumenEfectos() const { return volumenEfectos_; }
+    // S3-7: pantalla completa. Juego refleja aqui su estado y el menu de pausa
+    // pide el cambio; Juego lo atiende en su siguiente actualizar().
+    bool pantallaCompleta() const { return pantallaCompleta_; }
+    void fijarPantallaCompleta(bool v) { pantallaCompleta_ = v; }
+    void pedirAlternarPantalla() { alternarPantalla_ = true; }
+    bool tomarPeticionPantalla() { const bool r = alternarPantalla_; alternarPantalla_ = false; return r; }
+    void fijarVolumenMusica(float v)  { volumenMusica_  = v < 0.f ? 0.f : (v > 100.f ? 100.f : v); }
+    void fijarVolumenEfectos(float v) { volumenEfectos_ = v < 0.f ? 0.f : (v > 100.f ? 100.f : v); }
 
     // Libera todos los recursos cargados.
     void liberarTodo();
@@ -83,6 +99,18 @@ private:
     Tabla<sf::Font>        fuentes_;
 
     // S3-7: efectos que estan sonando (se declaran al final: se destruyen antes que los buffers).
-    std::list<sf::Sound> activos_;
+    struct Activo
+    {
+        Activo(std::string n, const sf::SoundBuffer& buffer)
+            : nombre(std::move(n)), sonido(buffer) {}
+
+        std::string nombre;
+        sf::Sound   sonido;
+    };
+    std::list<Activo> activos_;
+    float volumenMusica_  = 70.f;
+    float volumenEfectos_ = 100.f;
+    bool  pantallaCompleta_ = true;
+    bool  alternarPantalla_ = false;
     std::set<std::string> sonidosFallidos_;
 };

@@ -12,7 +12,10 @@
 #include "core/MenuState.hpp"
 #include "minigames/Minijuego.hpp"
 #include "world/AnimacionState.hpp"
+#include "world/BusState.hpp"
+#include "world/FinDeSemanaState.hpp"
 #include "world/EstadoExploracion.hpp"
+#include "world/MenuDestinos.hpp"
 #include "world/IntroState.hpp"
 
 namespace
@@ -225,6 +228,14 @@ void Juego::procesarEventos()
             }
         }
 
+        // S3-7: Esc en el menu de destinos = se cierra la puerta.
+        if (dynamic_cast<MenuDestinos*>(pila_.top()) != nullptr)
+        {
+            if (const auto* t = evento->getIf<sf::Event::KeyPressed>())
+                if (t->code == sf::Keyboard::Key::Escape)
+                    recursos_.reproducirSonido("puerta_cerrar");
+        }
+
         // S3-7: sonido de click en el menu principal.
         if (dynamic_cast<MenuState*>(pila_.top()) != nullptr)
         {
@@ -265,7 +276,31 @@ void Juego::actualizar(float dt)
     // discoteca; en las demas animaciones y minijuegos se silencia (con fundido).
     State* cima = pila_.top();
     const auto* anim = dynamic_cast<AnimacionState*>(cima);
-    const bool enDisco = anim != nullptr && anim->tipo() == TipoAnimacion::Discoteca;
+    // S3-7: al terminar una animacion se cortan sus efectos largos.
+    if (enAnimacionPrevia_ && anim == nullptr)
+    {
+        for (const char* nombre : { "comer_casa", "cafeteria", "ducha", "bostezo", "campana" })
+            recursos_.detenerSonido(nombre);
+    }
+    enAnimacionPrevia_ = (anim != nullptr);
+
+    // S3-7: al terminar el bus o la pantalla de fin de semana se cortan sus efectos.
+    const bool enBus = dynamic_cast<BusState*>(cima) != nullptr;
+    if (enBusPrevio_ && !enBus)
+        recursos_.detenerSonido("bus");
+    enBusPrevio_ = enBus;
+
+    const auto* finSemana = dynamic_cast<FinDeSemanaState*>(cima);
+    if (enFinSemanaPrevio_ && finSemana == nullptr)
+    {
+        recursos_.detenerSonido("fin_aseo");
+        recursos_.detenerSonido("fin_estudio");
+    }
+    enFinSemanaPrevio_ = (finSemana != nullptr);
+
+    // La musica de discoteca suena en esa animacion y en el fin de semana de rumba.
+    const bool enDisco = (anim != nullptr && anim->tipo() == TipoAnimacion::Discoteca) ||
+                         (finSemana != nullptr && finSemana->tipo() == TipoFinDeSemana::Rumba);
     const bool silenciar = (anim != nullptr && !enDisco) ||
                            dynamic_cast<Minijuego*>(cima) != nullptr;
 
@@ -281,9 +316,16 @@ void Juego::actualizar(float dt)
         ponerSiguientePista();       // termino la cancion: sigue otra al azar
     }
 
-    volumenMusica_ = acercar(volumenMusica_, silenciar ? 0.f : VOLUMEN_MUSICA,
+    volumenMusica_ = acercar(volumenMusica_, silenciar ? 0.f : recursos_.volumenMusica(),
                              VOLUMEN_MUSICA * dt / 0.8f);   // ~0.8 s
     musica_.setVolume(volumenMusica_);
+
+    // S3-7: el menu de pausa pidio entrar o salir de pantalla completa
+    if (recursos_.tomarPeticionPantalla())
+    {
+        pantallaCompleta_ = !pantallaCompleta_;
+        crearVentana();
+    }
 
     // S3-5: despues del final, el juego vuelve al menu
     if (partida_.peticion == Partida::Peticion::VolverAlMenu)
@@ -322,6 +364,7 @@ void Juego::crearVentana()
     ventana_.setFramerateLimit(60);
     ventana_.setKeyRepeatEnabled(false);
 
+    recursos_.fijarPantallaCompleta(pantallaCompleta_);   // S3-7
     ajustarVista();
 }
 

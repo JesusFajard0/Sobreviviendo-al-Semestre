@@ -86,12 +86,12 @@ sf::SoundBuffer* GestorRecursos::obtenerSonido(const std::string& nombre) const
 void GestorRecursos::reproducirSonido(const std::string& nombre, float volumen)
 {
     // Quita los que ya terminaron.
-    activos_.remove_if([](const sf::Sound& s)
+    activos_.remove_if([](const Activo& a)
     {
 #if SFML_VERSION_MAJOR >= 3
-        return s.getStatus() == sf::SoundSource::Status::Stopped;
+        return a.sonido.getStatus() == sf::SoundSource::Status::Stopped;
 #else
-        return s.getStatus() == sf::SoundSource::Stopped;
+        return a.sonido.getStatus() == sf::SoundSource::Stopped;
 #endif
     });
 
@@ -111,9 +111,16 @@ void GestorRecursos::reproducirSonido(const std::string& nombre, float volumen)
         if (buffer == nullptr) return;
     }
 
-    activos_.emplace_back(*buffer);
-    activos_.back().setVolume(volumen);
-    activos_.back().play();
+    activos_.emplace_back(nombre, *buffer);
+    activos_.back().sonido.setVolume(volumen * volumenEfectos_ / 100.f);
+    activos_.back().sonido.play();
+}
+
+void GestorRecursos::detenerSonido(const std::string& nombre)
+{
+    for (Activo& a : activos_)
+        if (a.nombre == nombre)
+            a.sonido.stop();
 }
 
 // ---------------------------------------------------------------

@@ -53,10 +53,13 @@ private:
     void ponerSiguientePista();
 
     sf::Music musica_;
-    float volumenMusica_ = VOLUMEN_MUSICA;
-    static constexpr float VOLUMEN_MUSICA = 40.f;
+    float volumenMusica_ = 0.f;                       // entra con fundido
+    static constexpr float VOLUMEN_MUSICA = 100.f;    // escala del fundido; el nivel lo da GestorRecursos
     ListaMusica listaMusica_ = ListaMusica::Fondo;
     int  ultimaPista_[2]  = { -1, -1 };
     bool listaFallida_[2] = { false, false };
     std::mt19937 azar_{ std::random_device{}() };
+    bool enBusPrevio_ = false;
+    bool enFinSemanaPrevio_ = false;
+    bool enAnimacionPrevia_ = false;   // para cortar los efectos al terminar una animacion
 };
