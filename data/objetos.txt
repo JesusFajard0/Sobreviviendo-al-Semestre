@@ -2,22 +2,19 @@
 #
 # Cada objeto es una zona donde el jugador, parado sobre ella, ve "[E]" y puede
 # hacer la actividad (id de data/actividades.txt). La vista mide 640 x 360.
-# Mientras no haya arte, se dibuja como un rectangulo con el nombre encima.
-#
 # Caso especial: "cama" no es una actividad de actividades.txt. El codigo la
 # traduce segun la hora: manana/tarde = siesta, noche/madrugada = dormir.
 
-# --- Apartamento (fila de arriba, debajo de la pared de colision) ---
+# --- Apartamento ---
 objeto | apartamento | cama            |  60 | 130 | 70 | 54
-objeto | apartamento | ducharse        | 240 | 104 | 80 | 28
-objeto | apartamento | lavar_platos    | 350 | 104 | 80 | 28
-objeto | apartamento | comer_casa      | 460 | 104 | 80 | 28
-
-# --- Apartamento (fila de abajo) ---
-objeto | apartamento | estudiar_casa   |  20 | 300 | 80 | 28
-objeto | apartamento | ejercicio       | 130 | 300 | 80 | 28
-objeto | apartamento | computadora     | 240 | 300 | 80 | 28
-objeto | apartamento | leer_manual     | 350 | 300 | 80 | 28
+objeto | apartamento | cama            |  51 | 119 |  70 | 54
+objeto | apartamento | ducharse        | 419 | 129 | 125 | 55
+objeto | apartamento | lavar_platos    | 247 | 180 |  62 | 55
+objeto | apartamento | comer_casa      | 310 | 180 |  63 | 55
+objeto | apartamento | estudiar_casa   |  32 | 243 |  55 | 58
+objeto | apartamento | computadora     |  89 | 243 |  58 | 58
+objeto | apartamento | ejercicio       | 416 | 291 |  83 | 41
+objeto | apartamento | leer_manual     | 522 | 291 |  70 | 42
 
 # --- Universidad ---
 objeto | biblioteca  | estudiar_biblio | 250 | 190 | 140 | 50

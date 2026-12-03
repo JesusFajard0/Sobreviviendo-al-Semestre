@@ -5,11 +5,13 @@
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
+#include <fstream>
 #include <functional>
 #include <initializer_list>
 #include <iostream>
 #include <map>
 #include <optional>
+#include <sstream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -34,7 +36,6 @@
 #include "minigames/MataLaIntegral.hpp"
 #include "minigames/MemorizaLaSecuencia.hpp"
 
-
 namespace
 {
     // Rectángulo entre dos puntos (en cualquier orden), en píxeles enteros y
@@ -58,6 +59,15 @@ namespace
     std::string entero(float valor)
     {
         return std::to_string(std::lround(valor));
+    }
+
+    std::string recortarEspacios(const std::string& texto)
+    {
+        const std::size_t inicio = texto.find_first_not_of(" \t\r\n");
+        if (inicio == std::string::npos)
+            return "";
+        const std::size_t fin = texto.find_last_not_of(" \t\r\n");
+        return texto.substr(inicio, fin - inicio + 1);
     }
 }
 
@@ -321,6 +331,8 @@ EstadoExploracion::EstadoExploracion(StateStack* pila,
         std::cerr << "[EstadoExploracion] Hubo problemas al cargar data/muebles.txt.\n";
     }
 
+    cargarResaltes("data/resaltes.txt");
+
     // Avisa si algún objeto apunta a una escena que no existe.
     for (const DatosObjeto& d : datosObjetos_)
     {
@@ -376,6 +388,62 @@ EstadoExploracion::EstadoExploracion(StateStack* pila,
     faseVista_ = partida_.faseSemestre();
 
     cambiarEscena(mapa_.raiz());
+}
+
+void EstadoExploracion::cargarResaltes(const std::string& ruta)
+{
+    resaltes_.clear();
+
+    std::ifstream archivo(ruta);
+    if (!archivo.is_open())
+        return;
+
+    std::string linea;
+    int numLinea = 0;
+
+    while (std::getline(archivo, linea))
+    {
+        ++numLinea;
+        const std::string limpia = recortarEspacios(linea);
+        if (limpia.empty() || limpia[0] == '#')
+            continue;
+
+        const char separador = (limpia.find('|') != std::string::npos) ? '|' : ';';
+        std::stringstream ss(limpia);
+        std::string campo;
+        std::vector<std::string> partes;
+
+        while (std::getline(ss, campo, separador))
+            partes.push_back(recortarEspacios(campo));
+
+        if (!partes.empty() && partes[0] == "resalte")
+            partes.erase(partes.begin());
+
+        if (partes.size() < 6)
+        {
+            std::cerr << "[EstadoExploracion] Linea invalida en " << ruta
+                      << ":" << numLinea << '\n';
+            continue;
+        }
+
+        try
+        {
+            Resalte r;
+            r.escena = partes[0];
+            r.actividad = partes[1];
+            const float x = std::stof(partes[2]);
+            const float y = std::stof(partes[3]);
+            const float ancho = std::stof(partes[4]);
+            const float alto = std::stof(partes[5]);
+            r.area = crearRect(x, y, ancho, alto);
+            resaltes_.push_back(std::move(r));
+        }
+        catch (...)
+        {
+            std::cerr << "[EstadoExploracion] Numeros invalidos en " << ruta
+                      << ":" << numLinea << '\n';
+        }
+    }
 }
 
 const sf::Font& EstadoExploracion::fuente() const
@@ -542,6 +610,7 @@ void EstadoExploracion::usarActividad(const std::string& idSolicitada)
                 ? "dormir"
                 : "siesta";
     }
+
     // --------------------------------------------------------
     // S2-8: apertura de minijuegos desde las actividades.
     // --------------------------------------------------------
@@ -739,7 +808,6 @@ void EstadoExploracion::usarActividad(const std::string& idSolicitada)
     // --------------------------------------------------------
     // Fin de la integracion S2-8.
     // --------------------------------------------------------
-
 
     // --- LECTURA DEL MANUAL DEL ESTUDIANTE (Inicia la Pág. 1, continúa en handleEvent) ---
     if (idActividad == "leer_manual")
@@ -1396,8 +1464,13 @@ void EstadoExploracion::crearMuebles(const std::string& idEscena)
         if (textura == nullptr)
             continue;   // cargarTextura ya avisó en la consola
 
+        // Si el valor es mayor que 3 se toma como ancho en píxeles del juego.
+        float escala = d.escala;
+        if (escala > 3.f)
+            escala = escala / static_cast<float>(textura->getSize().x);
+
         auto mueble = std::make_unique<Mueble>(
-            *textura, d.sprite, d.x, d.y, d.escala, d.baseAlto);
+            *textura, d.sprite, d.x, d.y, escala, d.baseAlto);
 
         muebles_.push_back(std::move(mueble));
     }
@@ -1430,7 +1503,7 @@ void EstadoExploracion::imprimirMueble(const Mueble& mueble)
 
     std::cout << "mueble | " << escena_->id() << " | " << mueble.nombre()
               << " | " << entero(p.x) << " | " << entero(p.y)
-              << " | " << mueble.escala()
+              << " | " << entero(tamanoRect(mueble.area()).x)
               << " | " << entero(mueble.baseAlto()) << std::endl;
 }
 
@@ -1882,6 +1955,28 @@ void EstadoExploracion::draw(sf::RenderWindow& window)
     {
         if (m->yPies() > yPiesPersonaje)
             m->dibujar(window);
+    }
+
+    // Borde amarillo en la parte del mueble que se va a usar.
+    for (const std::unique_ptr<ObjetoActividad>& objeto : objetos_)
+    {
+        const bool activo = objeto->avisoVisible();
+
+        if (!activo && !verColisiones_)
+            continue;
+
+        for (const Resalte& r : resaltes_)
+        {
+            if (r.escena != escena_->id() || r.actividad != objeto->idActividad())
+                continue;
+
+            sf::RectangleShape marco(tamanoRect(r.area));
+            marco.setPosition(posicionRect(r.area));
+            marco.setFillColor(sf::Color(255, 230, 0, activo ? 50 : 0));
+            marco.setOutlineColor(sf::Color(255, 230, 0, activo ? 255 : 110));
+            marco.setOutlineThickness(1.f);
+            window.draw(marco);
+        }
     }
 
     // F3: base de cada mueble (la parte que bloquea el paso).

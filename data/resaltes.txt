@@ -1,0 +1,11 @@
+# resalte | idEscena | idActividad | x | y | ancho | alto
+#
+# Rectangulo que se pinta de amarillo cuando el jugador esta en la zona [E]
+# de esa actividad. Una actividad puede tener varios resaltes.
+# Con F3 se ven todos con un borde amarillo tenue.
+
+resalte | apartamento | lavar_platos  | 268 | 172 | 32 | 30
+resalte | apartamento | comer_casa    | 329 | 189 | 16 | 16
+resalte | apartamento | computadora   |  75 | 248 | 30 | 22
+resalte | apartamento | estudiar_casa | 100 | 250 | 22 | 20
+resalte | apartamento | estudiar_casa |  52 | 264 | 16 | 10

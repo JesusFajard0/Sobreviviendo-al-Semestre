@@ -138,6 +138,16 @@ private:
     Mueble* muebleActivo_ = nullptr;
     bool muebleAjustandoBase_ = false;
 
+      // Borde amarillo sobre la parte del mueble que se usa (data/resaltes.txt).
+    struct Resalte
+    {
+        std::string escena;
+        std::string actividad;
+        sf::FloatRect area;
+    };
+    std::vector<Resalte> resaltes_;
+    void cargarResaltes(const std::string& ruta);
+
         // S2-3 / S2-4
     Asistencia asistencia_;
     Colapso    colapso_;
