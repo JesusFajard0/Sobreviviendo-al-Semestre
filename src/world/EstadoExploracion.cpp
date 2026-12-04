@@ -39,6 +39,8 @@
 #include "minigames/MantenElFoco.hpp"
 #include "minigames/Proyectil.hpp"
 #include "minigames/ArcadeDeBugs.hpp"
+#include "minigames/Frotar.hpp"
+#include "minigames/ZonaVerde.hpp"
 
 namespace
 {
@@ -313,6 +315,39 @@ EstadoExploracion::EstadoExploracion(StateStack* pila,
 
     registrarGrupo(juegosEstudio, "estudio");
     registrarGrupo(juegosPC, "computadora");
+
+    // S2-8: minijuego de la actividad lavar platos.
+    registroMinijuegos_.registrar(
+        "lavar_platos",
+        "hogar",
+        [this](StateStack* pila,
+               Minijuego::AlTerminar alTerminar)
+            -> std::unique_ptr<Minijuego>
+        {
+            return std::make_unique<Frotar>(
+                pila,
+                fuente(),
+                std::move(alTerminar)
+            );
+        }
+    );
+
+    // S2-8: minijuego definitivo de ejercicio.
+    registroMinijuegos_.registrar(
+        "ejercicio",
+        "hogar",
+        [this](StateStack* pila,
+               Minijuego::AlTerminar alTerminar)
+            -> std::unique_ptr<Minijuego>
+        {
+            return std::make_unique<ZonaVerde>(
+                pila,
+                fuente(),
+                std::move(alTerminar)
+            );
+        }
+    );
+
 
     // --------------------------------------------------------
     // S3-6: hoja de sprites del personaje.
@@ -764,8 +799,16 @@ void EstadoExploracion::usarActividad(const std::string& idSolicitada)
         (idActividad == "estudiar_casa" ||
          idActividad == "estudiar_biblio");
 
+
+    const bool esLavarPlatos =
+        (idActividad == "lavar_platos");
+
+    const bool esEjercicio =
+    (idActividad == "ejercicio");
+
+
     if (!aplicandoResultadoMinijuego_ &&
-        (esComputadora || esEstudio))
+        (esComputadora || esEstudio || esLavarPlatos || esEjercicio))
     {
         // Comprobar primero si la actividad esta disponible.
         // Esta consulta no consume tiempo ni estadisticas.
@@ -778,9 +821,21 @@ void EstadoExploracion::usarActividad(const std::string& idSolicitada)
 
         if (disponibilidad == EstadoActividad::Disponible)
         {
+            
             std::string idMinijuego;
 
-            if (esComputadora)
+            
+            if (esEjercicio)
+            {
+                // Hacer ejercicio abre directamente Zona Verde.
+                idMinijuego = "ejercicio";
+            }
+            else if (esLavarPlatos)
+            {
+                // Lavar platos sigue abriendo Frotar.
+                idMinijuego = "lavar_platos";
+            }
+            else if (esComputadora)
             {
                 // Sorteo entre los juegos registrados para PC.
                 const auto candidatos =
@@ -902,6 +957,43 @@ void EstadoExploracion::usarActividad(const std::string& idSolicitada)
                                 << " | Sin recompensas"
                                 << '\n';
                         }
+                        else if (idActividad == "lavar_platos" || idActividad == "ejercicio")
+                        {
+                            // Registrar el intento fallido sin aplicar efectos.
+                            const ResultadoActividad intento =
+                                partida_.actividades.ejecutarSinRecompensa(
+                                    idActividad,
+                                    partida_.estadisticas,
+                                    partida_.tiempo
+                                );
+
+                            
+                            if (intento.hecha())
+                            {
+                                const std::string titulo =
+                                    (idActividad == "ejercicio")
+                                        ? "== EJERCICIO INSUFICIENTE ==\n\n"
+                                        : "== PLATOS SIN TERMINAR ==\n\n";
+
+                                std::string mensaje = titulo;
+
+                                mensaje += "Puntuacion: ";
+                                mensaje += std::to_string(resultado.puntuacion);
+                                mensaje += "/100\n\n";
+                                mensaje += "El intento cuenta para el limite diario,\n";
+                                mensaje += "pero no se aplicaron efectos.\n\n";
+                                mensaje += "(Presiona ENTER)";
+
+                                mostrarMensaje(mensaje);
+                            }
+                            else
+                            {
+                                mostrarMensaje(
+                                    "No se pudo registrar el intento.\n\n"
+                                    "(Presiona ENTER)"
+                                );
+                            }
+                        }
                         else
                         {
                             // Otros minijuegos conservan su comportamiento.
@@ -910,6 +1002,7 @@ void EstadoExploracion::usarActividad(const std::string& idSolicitada)
                                 "(Presiona ENTER)"
                             );
                         }
+
 
                         return;
                     }
