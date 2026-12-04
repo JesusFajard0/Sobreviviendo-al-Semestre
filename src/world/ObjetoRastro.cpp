@@ -117,31 +117,45 @@ void ObjetoRastro::dibujar(sf::RenderWindow& ventana, const sf::Font& fuente) co
 
 // Pizarra verde con marco de madera: la carita a la izquierda y el titulo
 // (por ejemplo la nota) a su derecha.
+
 void ObjetoRastro::dibujarPizarra(sf::RenderWindow& ventana, const sf::Font& fuente) const
 {
     const sf::Vector2f p = posicionRect(cuerpo_);
     const sf::Vector2f t = tamanoRect(cuerpo_);
 
-    sf::RectangleShape tablero(t);
-    tablero.setPosition(p);
-    tablero.setFillColor(sf::Color(30, 70, 50, 245));
-    tablero.setOutlineColor(sf::Color(150, 110, 70));
-    tablero.setOutlineThickness(3.f);
-    ventana.draw(tablero);
+    // La pizarra y su marco ya existen en el fondo.
+    // Solo dibujamos la carita y la nota sobre ella.
 
     const float radio = t.y * 0.34f;
     const float cx = p.x + t.y * 0.6f;
     const float cy = p.y + t.y * 0.5f;
+
     carita(ventana, cx, cy, radio, estilo_);
 
-    sf::Text titulo = crearTexto(fuente, nombre_, 10 * ESCALA_TEXTO);
-    titulo.setScale(sf::Vector2f(1.f / ESCALA_TEXTO, 1.f / ESCALA_TEXTO));
+    sf::Text titulo = crearTexto(
+        fuente,
+        nombre_,
+        10 * ESCALA_TEXTO
+    );
+
+    titulo.setScale(sf::Vector2f(
+        1.f / ESCALA_TEXTO,
+        1.f / ESCALA_TEXTO
+    ));
+
     titulo.setFillColor(sf::Color(240, 240, 230));
 
-    const sf::Vector2f tt = tamanoRect(titulo.getGlobalBounds());
-    titulo.setPosition(sf::Vector2f(p.x + t.y * 1.1f, p.y + (t.y - tt.y) / 2.f));
+    const sf::Vector2f tt =
+        tamanoRect(titulo.getGlobalBounds());
+
+    titulo.setPosition(sf::Vector2f(
+        p.x + t.y * 1.1f,
+        p.y + (t.y - tt.y) / 2.f
+    ));
+
     ventana.draw(titulo);
 }
+
 
 // Objetos de decoracion hechos con formas, con su nombre debajo.
 void ObjetoRastro::dibujarObjeto(sf::RenderWindow& ventana, const sf::Font& fuente) const
