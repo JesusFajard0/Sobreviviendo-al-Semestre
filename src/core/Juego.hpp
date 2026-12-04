@@ -7,6 +7,8 @@
 #include "core/Partida.hpp"
 #include "core/StateStack.hpp"
 
+class MenuState;
+
 // Clase principal del juego: crea la ventana y ejecuta el bucle principal.
 // Orden del bucle en cada cuadro: procesarEventos -> actualizar(dt) -> dibujar.
 
@@ -51,6 +53,7 @@ private:
     enum class ListaMusica { Fondo = 0, Disco = 1 };
 
     void ponerSiguientePista();
+    void configurarMenu(MenuState& menu);   // S3-7: fondo y boton Opciones
 
     sf::Music musica_;
     float volumenMusica_ = 0.f;                       // entra con fundido
@@ -59,6 +62,7 @@ private:
     int  ultimaPista_[2]  = { -1, -1 };
     bool listaFallida_[2] = { false, false };
     std::mt19937 azar_{ std::random_device{}() };
+    const sf::Texture* ultimoFondoMenu_ = nullptr;   // para no repetir el fondo del menu
     bool enBusPrevio_ = false;
     bool enFinSemanaPrevio_ = false;
     bool enAnimacionPrevia_ = false;   // para cortar los efectos al terminar una animacion
