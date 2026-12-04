@@ -69,7 +69,8 @@ ResumenState::ResumenState(StateStack* pila,
     // El nombre y el texto del final se parten en renglones que quepan en la
     // columna de la derecha (640 - 300 - 40 de margen).
     nombreAjustado_ = ajustar(resumen_.nombreFinal, 18, 300.f);
-    textoAjustado_  = ajustar(resumen_.textoFinal, 12, 300.f);
+    // Con imagen 16:9 la columna del texto es mas angosta (250 px).
+    textoAjustado_  = ajustar(resumen_.textoFinal, 12, imagen_ != nullptr ? 250.f : 300.f);
 }
 
 // Parte cada renglon del texto (separado por \n) para que no pase de "ancho".
@@ -391,6 +392,35 @@ void ResumenState::dibujarEstadisticas(sf::RenderWindow& window)
 // Pantalla 3: el final (imagen a la izquierda; nombre y texto a la derecha).
 void ResumenState::dibujarFinal(sf::RenderWindow& window)
 {
+    // Con imagen: se ve grande (16:9) a la izquierda. La imagen ya trae el
+    // titulo del final, asi que el texto va solo en la columna derecha.
+    if (imagen_ != nullptr && imagen_->getSize().x > 0 && imagen_->getSize().y > 0)
+    {
+        const sf::Vector2u t = imagen_->getSize();
+        const float ancho = 330.f;
+        const float escala = ancho / static_cast<float>(t.x);
+        const float alto = static_cast<float>(t.y) * escala;
+        const float x = origen_.x + 20.f;
+        const float y = origen_.y + 76.f;
+
+        sf::Sprite sprite(*imagen_);
+        sprite.setScale(sf::Vector2f(escala, escala));
+        sprite.setPosition(sf::Vector2f(x, y));
+        window.draw(sprite);
+
+        sf::RectangleShape marco(sf::Vector2f(ancho, alto));
+        marco.setPosition(sf::Vector2f(x, y));
+        marco.setFillColor(sf::Color::Transparent);
+        marco.setOutlineColor(sf::Color::White);
+        marco.setOutlineThickness(2.f);
+        window.draw(marco);
+
+        sf::Text texto = hacerTexto(textoAjustado_, 12, sf::Color(230, 230, 240));
+        texto.setPosition(sf::Vector2f(origen_.x + 366.f, y));
+        window.draw(texto);
+        return;
+    }
+
     const float caja = 220.f;
     const float x = origen_.x + 40.f;
     const float y = origen_.y + 76.f;
