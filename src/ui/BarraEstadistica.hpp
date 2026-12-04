@@ -13,7 +13,7 @@ class BarraEstadistica
 public:
     // Medidas de la fila (en coordenadas lógicas de 640x360).
     static constexpr float ALTO_FILA       = 18.f;
-    static constexpr float ANCHO_ETIQUETA  = 64.f;
+    static constexpr float ANCHO_ETIQUETA  = 74.f;
     static constexpr float ANCHO_BARRA     = 70.f;
     static constexpr float ANCHO_VALOR     = 26.f;
     static constexpr float ANCHO_TOTAL     = ANCHO_ETIQUETA + ANCHO_BARRA + ANCHO_VALOR;
