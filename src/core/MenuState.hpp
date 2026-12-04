@@ -19,12 +19,17 @@ public:
 
     MenuState(StateStack* pila, const sf::Font& fuente, Accion alJugar, Accion alSalir);
 
+    // S3-7: Juego configura el fondo (puede ser nullptr) y la accion del boton Opciones.
+    void fijarFondo(const sf::Texture* textura) { fondoTextura_ = textura; }
+    void fijarAlOpciones(Accion alOpciones) { alOpciones_ = std::move(alOpciones); }
+    void fijarTitulo(bool dibujar) { dibujarTitulo_ = dibujar; }   // false si la imagen ya trae el titulo
+
     void handleEvent(const sf::Event& event) override;
     void update(float dt) override;
     void draw(sf::RenderWindow& window) override;
 
 private:
-    enum Opcion { Jugar = 0, ComoJugar, Creditos, Salir, CantidadOpciones };
+    enum Opcion { Jugar = 0, ComoJugar, Opciones, Creditos, Salir, CantidadOpciones };
     enum class Pantalla { Principal, ComoJugar, Creditos };
 
     sf::FloatRect rectBoton(int indice) const;
@@ -39,6 +44,9 @@ private:
     const sf::Font& fuente_;
     Accion alJugar_;
     Accion alSalir_;
+    Accion alOpciones_;
+    const sf::Texture* fondoTextura_ = nullptr;
+    bool dibujarTitulo_ = true;
 
     Pantalla pantalla_ = Pantalla::Principal;
     int      seleccion_ = Jugar;
