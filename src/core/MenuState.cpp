@@ -1,5 +1,6 @@
 #include "core/MenuState.hpp"
 
+#include <algorithm>
 #include <string>
 #include <utility>
 
@@ -13,10 +14,10 @@ namespace
     constexpr unsigned ESCALA_TEXTO = 2;
 
     constexpr float ANCHO_BOTON = 200.f;
-    constexpr float ALTO_BOTON  = 30.f;
-    constexpr float SEPARACION  = 10.f;
+    constexpr float ALTO_BOTON  = 26.f;
+    constexpr float SEPARACION  = 8.f;
 
-    const char* const ETIQUETAS[] = {"Jugar", "Cómo jugar", "Créditos", "Salir"};
+    const char* const ETIQUETAS[] = {"Jugar", "Cómo jugar", "Opciones", "Créditos", "Salir"};
 
     // Textos de las pantallas secundarias (editar aqui para cambiarlos).
     const char* const TEXTO_COMO_JUGAR =
@@ -64,7 +65,7 @@ MenuState::MenuState(StateStack* pila, const sf::Font& fuente, Accion alJugar, A
 sf::FloatRect MenuState::rectBoton(int indice) const
 {
     const float x = origen_.x + (tam_.x - ANCHO_BOTON) / 2.f;
-    const float y = origen_.y + tam_.y * 0.46f +
+    const float y = origen_.y + tam_.y * 0.42f +
                     static_cast<float>(indice) * (ALTO_BOTON + SEPARACION);
     return crearRect(x, y, ANCHO_BOTON, ALTO_BOTON);
 }
@@ -95,6 +96,11 @@ void MenuState::elegir(int indice)
 
     case ComoJugar:
         pantalla_ = Pantalla::ComoJugar;
+        break;
+
+    case Opciones:
+        if (alOpciones_)
+            alOpciones_();   // Juego abre la pantalla de opciones encima
         break;
 
     case Creditos:
@@ -222,11 +228,36 @@ void MenuState::draw(sf::RenderWindow& window)
     fondo.setFillColor(sf::Color(18, 22, 44));
     window.draw(fondo);
 
+    // S3-7: imagen de fondo (recortada para llenar la vista sin deformarse) y
+    // un velo oscuro para que los botones se lean.
+    if (fondoTextura_ != nullptr)
+    {
+        const sf::Vector2u t = fondoTextura_->getSize();
+        const float escala = std::max(tam_.x / static_cast<float>(t.x),
+                                      tam_.y / static_cast<float>(t.y));
+        const int visibleX = static_cast<int>(tam_.x / escala);
+        const int visibleY = static_cast<int>(tam_.y / escala);
+
+        sf::RectangleShape imagen(tam_);
+        imagen.setPosition(origen_);
+        imagen.setTexture(fondoTextura_);
+        imagen.setTextureRect(sf::IntRect(
+            sf::Vector2i((static_cast<int>(t.x) - visibleX) / 2, (static_cast<int>(t.y) - visibleY) / 2),
+            sf::Vector2i(visibleX, visibleY)));
+        window.draw(imagen);
+
+        sf::RectangleShape velo(tam_);
+        velo.setPosition(origen_);
+        velo.setFillColor(sf::Color(0, 0, 0, 110));
+        window.draw(velo);
+    }
+
     // Franja decorativa detras del titulo.
     sf::RectangleShape franja(sf::Vector2f(tam_.x, tam_.y * 0.30f));
     franja.setPosition(sf::Vector2f(origen_.x, origen_.y + tam_.y * 0.08f));
     franja.setFillColor(sf::Color(30, 38, 80));
-    window.draw(franja);
+    if (fondoTextura_ == nullptr)
+        window.draw(franja);
 
     switch (pantalla_)
     {
@@ -251,7 +282,7 @@ void MenuState::dibujarPrincipal(sf::RenderWindow& window)
     const sf::FloatRect caja1 = crearRect(origen_.x, yTitulo + 6.f,  tam_.x, altoTitulo / 2.f);
     const sf::FloatRect caja2 = crearRect(origen_.x, yTitulo + altoTitulo / 2.f - 2.f, tam_.x, altoTitulo / 2.f);
 
-    for (int pasada = 0; pasada < 2; ++pasada)
+    for (int pasada = 0; pasada < 2 && dibujarTitulo_; ++pasada)
     {
         const bool sombra = (pasada == 0);
         const sf::Color color = sombra ? sf::Color(0, 0, 0, 160) : sf::Color(255, 220, 80);

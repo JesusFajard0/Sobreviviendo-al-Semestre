@@ -10,6 +10,7 @@
 
 #include "core/CompatSFML.hpp"
 #include "core/MenuState.hpp"
+#include "ui/OpcionesState.hpp"
 #include "minigames/Minijuego.hpp"
 #include "world/AnimacionState.hpp"
 #include "world/BusState.hpp"
@@ -131,6 +132,8 @@ Juego::Juego()
         [this]() { iniciarPartida(); },
         [this]() { ventana_.close(); }
     ));
+    if (auto* menu = dynamic_cast<MenuState*>(pila_.top()))
+        configurarMenu(*menu);
 }
 void Juego::mostrarMenu()
 {
@@ -143,6 +146,50 @@ void Juego::mostrarMenu()
         [this]() { iniciarPartida(); },
         [this]() { ventana_.close(); }
     ));
+    if (auto* menu = dynamic_cast<MenuState*>(pila_.top()))
+        configurarMenu(*menu);
+}
+
+// S3-7: imagen de fondo del menu (assets/ui/menu_fondo.png) y boton Opciones.
+void Juego::configurarMenu(MenuState& menu)
+{
+    // Tres fondos (assets/ui/menu_fondo1.png, 2 y 3) que se turnan al azar:
+    // cada vez que aparece el menu sale uno distinto al anterior.
+    // Si la imagen ya trae el titulo dibujado, poner TITULO_EN_IMAGEN en true.
+    constexpr bool TITULO_EN_IMAGEN = true;
+
+    std::vector<const sf::Texture*> fondos;
+    for (int i = 1; i <= 3; ++i)
+    {
+        const std::string clave = "menu_fondo" + std::to_string(i);
+        if (recursos_.obtenerTextura(clave) == nullptr)
+            recursos_.cargarTextura(clave, "assets/ui/" + clave + ".png");
+
+        if (const sf::Texture* t = recursos_.obtenerTextura(clave))
+            fondos.push_back(t);
+    }
+
+    std::vector<const sf::Texture*> candidatos;
+    for (const sf::Texture* t : fondos)
+        if (fondos.size() == 1 || t != ultimoFondoMenu_)
+            candidatos.push_back(t);
+
+    const sf::Texture* elegido = nullptr;
+    if (!candidatos.empty())
+        elegido = candidatos[std::uniform_int_distribution<size_t>(0, candidatos.size() - 1)(azar_)];
+
+    ultimoFondoMenu_ = elegido;
+    menu.fijarFondo(elegido);
+    menu.fijarTitulo(!TITULO_EN_IMAGEN);
+
+    menu.fijarAlOpciones([this]()
+    {
+        static const sf::Font fuenteVacia;
+        const sf::Font* fuente = recursos_.obtenerFuente("principal");
+
+        pila_.pushState(std::make_unique<OpcionesState>(
+            &pila_, (fuente != nullptr) ? *fuente : fuenteVacia, recursos_));
+    });
 }
 
 void Juego::iniciarPartida()
