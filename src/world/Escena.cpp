@@ -84,12 +84,9 @@ void Escena::dibujar(sf::RenderWindow& ventana, const sf::Font& fuente, bool ver
             ventana.draw(obstaculo);
     }
 
-    if (puerta_)
+    if (puerta_ && verFormas)
     {
-        if (verFormas)
-            puerta_->dibujar(ventana, fuente);                // forma + [E]
-        else
-            puerta_->Interactuable::dibujar(ventana, fuente); // solo [E]
+        puerta_->dibujar(ventana, fuente);
     }
 }
 

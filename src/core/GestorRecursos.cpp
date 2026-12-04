@@ -82,6 +82,47 @@ sf::SoundBuffer* GestorRecursos::obtenerSonido(const std::string& nombre) const
     return obtenerGenerico<sf::SoundBuffer>(sonidos_, nombre);
 }
 
+// S3-7: efectos de sonido
+void GestorRecursos::reproducirSonido(const std::string& nombre, float volumen)
+{
+    // Quita los que ya terminaron.
+    activos_.remove_if([](const Activo& a)
+    {
+#if SFML_VERSION_MAJOR >= 3
+        return a.sonido.getStatus() == sf::SoundSource::Status::Stopped;
+#else
+        return a.sonido.getStatus() == sf::SoundSource::Stopped;
+#endif
+    });
+
+    if (sonidosFallidos_.count(nombre) > 0)
+        return;
+
+    sf::SoundBuffer* buffer = obtenerSonido(nombre);
+
+    if (buffer == nullptr)
+    {
+        if (!cargarSonido(nombre, "assets/audio/sfx/" + nombre + ".ogg"))
+        {
+            sonidosFallidos_.insert(nombre);
+            return;
+        }
+        buffer = obtenerSonido(nombre);
+        if (buffer == nullptr) return;
+    }
+
+    activos_.emplace_back(nombre, *buffer);
+    activos_.back().sonido.setVolume(volumen * volumenEfectos_ / 100.f);
+    activos_.back().sonido.play();
+}
+
+void GestorRecursos::detenerSonido(const std::string& nombre)
+{
+    for (Activo& a : activos_)
+        if (a.nombre == nombre)
+            a.sonido.stop();
+}
+
 // ---------------------------------------------------------------
 // Fuentes (en SFML 3 el método se llama openFromFile)
 // ---------------------------------------------------------------
@@ -108,6 +149,7 @@ sf::Font* GestorRecursos::obtenerFuente(const std::string& nombre) const
 
 void GestorRecursos::liberarTodo()
 {
+    activos_.clear();
     texturas_.clear();
     sonidos_.clear();
     fuentes_.clear();

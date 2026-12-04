@@ -50,6 +50,8 @@ public:
     void update(float dt) override;
     void draw(sf::RenderWindow& window) override;
 
+    TipoAnimacion tipo() const { return tipo_; }   // S3-7
+
 private:
     float duracion() const;
     float inicioFinal() const { return duracion() * 0.55f; }

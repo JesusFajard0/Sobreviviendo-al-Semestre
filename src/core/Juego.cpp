@@ -12,7 +12,10 @@
 #include "core/MenuState.hpp"
 #include "minigames/Minijuego.hpp"
 #include "world/AnimacionState.hpp"
+#include "world/BusState.hpp"
+#include "world/FinDeSemanaState.hpp"
 #include "world/EstadoExploracion.hpp"
+#include "world/MenuDestinos.hpp"
 #include "world/IntroState.hpp"
 
 namespace
@@ -33,6 +36,63 @@ namespace
         if (actual < meta) return std::min(actual + paso, meta);
         return std::max(actual - paso, meta);
     }
+
+    // S3-7: listas de musica (archivos en assets/audio/musica/<nombre>.ogg).
+    const std::vector<std::string> PISTAS_FONDO = { "fondo1", "fondo2", "fondo3", "fondo4" };
+    const std::vector<std::string> PISTAS_DISCO = { "disc1", "disc2", "disc3", "disc4" };
+
+    bool musicaTermino(const sf::Music& m)
+    {
+#if SFML_VERSION_MAJOR >= 3
+        return m.getStatus() == sf::SoundSource::Status::Stopped;
+#else
+        return m.getStatus() == sf::SoundSource::Stopped;
+#endif
+    }
+}
+
+// S3-7: elige al azar otra pista de la lista actual (nunca la misma dos veces
+// seguidas). En la discoteca empieza en un punto al azar de la cancion.
+void Juego::ponerSiguientePista()
+{
+    const int l = static_cast<int>(listaMusica_);
+    const bool disco = (listaMusica_ == ListaMusica::Disco);
+    const std::vector<std::string>& pistas = disco ? PISTAS_DISCO : PISTAS_FONDO;
+
+    if (listaFallida_[l])
+        return;
+
+    std::vector<int> orden;
+    for (int i = 0; i < static_cast<int>(pistas.size()); ++i)
+        if (pistas.size() == 1 || i != ultimaPista_[l])
+            orden.push_back(i);
+    std::shuffle(orden.begin(), orden.end(), azar_);
+
+    musica_.stop();
+    for (const int i : orden)
+    {
+        if (!musica_.openFromFile("assets/audio/musica/" + pistas[i] + ".ogg"))
+            continue;
+
+        musica_.setLooping(false);
+        musica_.setVolume(volumenMusica_);
+
+        if (disco)
+        {
+            const float dur = musica_.getDuration().asSeconds();
+            if (dur > 60.f)
+                musica_.setPlayingOffset(sf::seconds(
+                    std::uniform_real_distribution<float>(0.f, dur - 45.f)(azar_)));
+        }
+
+        musica_.play();
+        ultimaPista_[l] = i;
+        return;
+    }
+
+    listaFallida_[l] = true;
+    std::cerr << "[Juego] No se pudo abrir ninguna pista de musica ("
+              << (disco ? "disc1..4" : "fondo1..4") << ") en assets/audio/musica/.\n";
 }
 
 Juego::Juego()
@@ -58,17 +118,8 @@ Juego::Juego()
         std::cerr << "[Juego] Hubo problemas al cargar data/fases.txt.\n";
     }
 
-    // S3-7: musica de fondo en bucle.
-    if (musica_.openFromFile("assets/audio/musica/Lofi.ogg"))
-    {
-        musica_.setLooping(true);
-        musica_.setVolume(volumenMusica_);
-        musica_.play();
-    }
-    else
-    {
-        std::cerr << "[Juego] No se pudo abrir assets/audio/musica/Lofi.ogg.\n";
-    }
+    // S3-7: musica de fondo aleatoria.
+    ponerSiguientePista();
 
     // S3-8: el juego arranca en el menu de inicio; "Jugar" crea la partida.
     static const sf::Font fuenteVacia;   // por si la fuente no cargo
@@ -177,6 +228,28 @@ void Juego::procesarEventos()
             }
         }
 
+        // S3-7: Esc en el menu de destinos = se cierra la puerta.
+        if (dynamic_cast<MenuDestinos*>(pila_.top()) != nullptr)
+        {
+            if (const auto* t = evento->getIf<sf::Event::KeyPressed>())
+                if (t->code == sf::Keyboard::Key::Escape)
+                    recursos_.reproducirSonido("puerta_cerrar");
+        }
+
+        // S3-7: sonido de click en el menu principal.
+        if (dynamic_cast<MenuState*>(pila_.top()) != nullptr)
+        {
+            bool click = evento->is<sf::Event::MouseButtonPressed>();
+            if (const auto* t = evento->getIf<sf::Event::KeyPressed>())
+            {
+                click = t->code == sf::Keyboard::Key::Up    || t->code == sf::Keyboard::Key::Down ||
+                        t->code == sf::Keyboard::Key::W     || t->code == sf::Keyboard::Key::S    ||
+                        t->code == sf::Keyboard::Key::Enter || t->code == sf::Keyboard::Key::Space;
+            }
+            if (click)
+                recursos_.reproducirSonido("click");
+        }
+
         pila_.handleEvent(*evento);
     }
 
@@ -199,14 +272,60 @@ void Juego::actualizar(float dt)
 {
     pila_.update(dt);
 
-    // S3-7: silenciar la musica en animaciones (dormir, comer, clase...) y
-    // minijuegos (estudiar, computadora). Sube y baja suavemente.
+    // S3-7: musica. Fondo en exploracion; disc1..4 en la animacion de la
+    // discoteca; en las demas animaciones y minijuegos se silencia (con fundido).
     State* cima = pila_.top();
-    const bool silenciar = dynamic_cast<AnimacionState*>(cima) != nullptr ||
+    const auto* anim = dynamic_cast<AnimacionState*>(cima);
+    // S3-7: al terminar una animacion se cortan sus efectos largos.
+    if (enAnimacionPrevia_ && anim == nullptr)
+    {
+        for (const char* nombre : { "comer_casa", "cafeteria", "ducha", "bostezo", "campana" })
+            recursos_.detenerSonido(nombre);
+    }
+    enAnimacionPrevia_ = (anim != nullptr);
+
+    // S3-7: al terminar el bus o la pantalla de fin de semana se cortan sus efectos.
+    const bool enBus = dynamic_cast<BusState*>(cima) != nullptr;
+    if (enBusPrevio_ && !enBus)
+        recursos_.detenerSonido("bus");
+    enBusPrevio_ = enBus;
+
+    const auto* finSemana = dynamic_cast<FinDeSemanaState*>(cima);
+    if (enFinSemanaPrevio_ && finSemana == nullptr)
+    {
+        recursos_.detenerSonido("fin_aseo");
+        recursos_.detenerSonido("fin_estudio");
+    }
+    enFinSemanaPrevio_ = (finSemana != nullptr);
+
+    // La musica de discoteca suena en esa animacion y en el fin de semana de rumba.
+    const bool enDisco = (anim != nullptr && anim->tipo() == TipoAnimacion::Discoteca) ||
+                         (finSemana != nullptr && finSemana->tipo() == TipoFinDeSemana::Rumba);
+    const bool silenciar = (anim != nullptr && !enDisco) ||
                            dynamic_cast<Minijuego*>(cima) != nullptr;
-    volumenMusica_ = acercar(volumenMusica_, silenciar ? 0.f : VOLUMEN_MUSICA,
+
+    const ListaMusica deseada = enDisco ? ListaMusica::Disco : ListaMusica::Fondo;
+    if (deseada != listaMusica_)
+    {
+        listaMusica_ = deseada;      // la animacion de disco dura poco: cambia ya
+        volumenMusica_ = 0.f;
+        ponerSiguientePista();
+    }
+    else if (musicaTermino(musica_))
+    {
+        ponerSiguientePista();       // termino la cancion: sigue otra al azar
+    }
+
+    volumenMusica_ = acercar(volumenMusica_, silenciar ? 0.f : recursos_.volumenMusica(),
                              VOLUMEN_MUSICA * dt / 0.8f);   // ~0.8 s
     musica_.setVolume(volumenMusica_);
+
+    // S3-7: el menu de pausa pidio entrar o salir de pantalla completa
+    if (recursos_.tomarPeticionPantalla())
+    {
+        pantallaCompleta_ = !pantallaCompleta_;
+        crearVentana();
+    }
 
     // S3-5: despues del final, el juego vuelve al menu
     if (partida_.peticion == Partida::Peticion::VolverAlMenu)
@@ -245,6 +364,7 @@ void Juego::crearVentana()
     ventana_.setFramerateLimit(60);
     ventana_.setKeyRepeatEnabled(false);
 
+    recursos_.fijarPantallaCompleta(pantallaCompleta_);   // S3-7
     ajustarVista();
 }
 

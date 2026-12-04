@@ -1,9 +1,18 @@
-# mueble | idEscena | sprite | x | y | escala | baseAlto
+# mueble | idEscena | sprite | x | y | escala o ancho | baseAlto
 #
 # sprite:   assets/sprites/<sprite>.png
 # x, y:     esquina superior izquierda, en la vista de 640x360
-# escala:   0.5 si el PNG esta exportado al doble del tamaño final
+# 4to valor (escala o ancho):
+#           si es 3 o menos = escala (0.5 si el PNG esta exportado al doble)
+#           si es mayor que 3 = ANCHO en pixeles del juego (el alto se calcula solo)
 # baseAlto: alto (en pixeles del juego) de la franja inferior que bloquea el paso;
 #           el resto del mueble se puede rodear por detras
 
-mueble | apartamento | cama | 26 | 77 | 0.5 | 0
+m# mueble | idEscena | sprite | x | y | escala o ancho | baseAlto
+
+mueble | apartamento | cama          |  22 |  70 | 112 | 104
+mueble | apartamento | mesa_estudio  | 225 | 145 | 185 |  78
+mueble | apartamento | cocina        | 387 |  47 | 165 |  56
+mueble | apartamento | escritorio    |  31 | 243 | 112 |  75
+mueble | apartamento | gimnasio      | 275 | 296 | 124 | 36
+mueble | apartamento | mesa_lectura  | 480 | 246 |  88 |  16
