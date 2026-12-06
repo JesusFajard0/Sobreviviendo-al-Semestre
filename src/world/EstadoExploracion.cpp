@@ -2658,12 +2658,26 @@ void EstadoExploracion::crearNpcs(const std::string& idEscena)
         if (!dialogos_.existe(d.dialogo))
             continue;
 
-        npcs_.push_back(std::make_unique<Npc>(
+        auto npc = std::make_unique<Npc>(
             crearRect(d.x, d.y, d.ancho, d.alto),
             d.nombre,
             d.dialogo,
             [this](const std::string& id) { hablarCon(id); }
-        ));
+        );
+
+        // Imagen opcional: assets/npcs/<id del dialogo>.png (p. ej. companero_piso.png).
+        // Sin archivo se queda el rectangulo provisional.
+        const std::string clave = "npc_" + d.dialogo;
+        const std::string ruta  = "assets/npcs/" + d.dialogo + ".png";
+        if (recursos_.obtenerTextura(clave) == nullptr && std::filesystem::exists(ruta))
+        {
+            if (recursos_.cargarTextura(clave, ruta))
+                recursos_.obtenerTextura(clave)->setSmooth(true);   // se reduce mucho: sin dientes
+        }
+        if (const sf::Texture* imagen = recursos_.obtenerTextura(clave))
+            npc->ponerImagen(*imagen);
+
+        npcs_.push_back(std::move(npc));
     }
 }
 

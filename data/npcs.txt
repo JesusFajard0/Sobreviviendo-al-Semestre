@@ -9,5 +9,5 @@ npc | universidad   | Estudiante        | estudiante_patio      | 120 | 170 | 24
 npc | biblioteca    | Bibliotecaria     | bibliotecaria         |  90 | 170 | 24 | 36
 npc | cafeteria     | Cafetero          | cafetero              |  90 | 170 | 24 | 36
 npc | salon_calculo | Profesor          | profesor_calculo      |  90 | 110 | 24 | 36
-npc | salon_fisica  | Profesora         | profesor_fisica       |  90 | 110 | 24 | 36
+npc | salon_fisica  | Profesor          | profesor_fisica       |  90 | 110 | 24 | 36
 npc | laboratorio   | Profesor          | profesor_programacion |  90 | 110 | 24 | 36
