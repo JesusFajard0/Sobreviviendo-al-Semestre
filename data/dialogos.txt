@@ -18,8 +18,8 @@ dialogo | cafetero | Cafetero | Con el estómago vacío no se aprende nada, apro
 dialogo | profesor_calculo | Profesor | Buenos días. El primer parcial es el viernes de la semana 3.
 dialogo | profesor_calculo | Profesor | Derivadas, límites e integrales. Les recomiendo no dejarlo para el final.
 
-dialogo | profesor_fisica | Profesora | La física no se aprende mirando el libro, hay que resolver problemas.
-dialogo | profesor_fisica | Profesora | El parcial cae en la semana 5. Ya tienen el tiempo contado.
+dialogo | profesor_fisica | Profesor | La física no se aprende mirando el libro, hay que resolver problemas.
+dialogo | profesor_fisica | Profesor | El parcial cae en la semana 5. Ya tienen el tiempo contado.
 
 dialogo | profesor_programacion | Profesor | En programación solo se aprende programando.
 dialogo | profesor_programacion | Profesor | El examen final es en la semana 8. ¡Que no se les acaben las energías!

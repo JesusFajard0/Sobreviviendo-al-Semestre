@@ -8,6 +8,7 @@ namespace
 {
     constexpr unsigned ESCALA_TEXTO = 2;
     constexpr float    ALCANCE      = 14.f;   // cuanto crece el area de dialogo
+    constexpr float    ALTO_IMAGEN  = 56.f;   // alto del sprite en pantalla (el jugador mide casi lo mismo)
 
     // Area donde se puede hablar: el cuerpo agrandado por todos lados.
     sf::FloatRect areaDeDialogo(const sf::FloatRect& cuerpo)
@@ -36,6 +37,23 @@ Npc::Npc(const sf::FloatRect& cuerpo,
     forma_.setOutlineThickness(1.f);
 }
 
+void Npc::ponerImagen(const sf::Texture& textura)
+{
+    const sf::Vector2u t = textura.getSize();
+    if (t.x == 0 || t.y == 0)
+        return;
+
+    sprite_.emplace(textura);
+
+    // Los pies de la imagen quedan en el borde inferior del cuerpo, centrada.
+    const float escala = ALTO_IMAGEN / static_cast<float>(t.y);
+    sprite_->setOrigin(sf::Vector2f(static_cast<float>(t.x) / 2.f, static_cast<float>(t.y)));
+    sprite_->setScale(sf::Vector2f(escala, escala));
+    sprite_->setPosition(sf::Vector2f(
+        posicionRect(cuerpo_).x + tamanoRect(cuerpo_).x / 2.f,
+        posicionRect(cuerpo_).y + tamanoRect(cuerpo_).y));
+}
+
 void Npc::interactuar()
 {
     if (alHablar_)
@@ -49,7 +67,10 @@ float Npc::yPies() const
 
 void Npc::dibujar(sf::RenderWindow& ventana, const sf::Font& fuente) const
 {
-    ventana.draw(forma_);
+    if (sprite_)
+        ventana.draw(*sprite_);
+    else
+        ventana.draw(forma_);
 
     // Nombre centrado debajo del NPC (el aviso "[E]" va arriba).
     sf::Text texto = crearTexto(fuente, nombre_, 10 * ESCALA_TEXTO);
