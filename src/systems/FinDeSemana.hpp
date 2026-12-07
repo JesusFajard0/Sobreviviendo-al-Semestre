@@ -93,6 +93,17 @@ public:
 
     float ordenCasa() const { return ordenCasa_; }
 
+    bool lavoHoy() const { return lavoHoy_; }              // S3-9
+    bool fueDiscoteca() const { return fueDiscoteca_; }    // S3-9
+
+    // S3-9: pone el estado guardado (cargar partida).
+    void restaurar(float ordenCasa, bool lavoHoy, bool fueDiscoteca)
+    {
+        ordenCasa_    = ordenCasa < 0.f ? 0.f : (ordenCasa > 100.f ? 100.f : ordenCasa);
+        lavoHoy_      = lavoHoy;
+        fueDiscoteca_ = fueDiscoteca;
+    }
+
     // Pesos del sorteo (publico para poder probarlos y mostrarlos al depurar).
     std::array<float, static_cast<int>(TipoFinDeSemana::Cantidad)>
     pesos(const Estadisticas& est, int semanaQueViene, Materia materiaSiguiente) const;

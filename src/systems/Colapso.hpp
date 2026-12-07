@@ -47,6 +47,16 @@ public:
     // Si no se durmio, aplica la penalizacion y cuenta la noche en vela.
     ResultadoAmanecer alAmanecer(Estadisticas& est);
 
+    bool durmioEstaNoche() const { return durmioEstaNoche_; }   // S3-9
+
+    // S3-9: pone el estado guardado (cargar partida).
+    void restaurar(bool durmioEstaNoche, int nochesSinDormir, int nochesTotal)
+    {
+        durmioEstaNoche_ = durmioEstaNoche;
+        nochesSinDormir_ = nochesSinDormir;
+        nochesTotal_     = nochesTotal;
+    }
+
     int nochesSinDormir() const { return nochesSinDormir_; }
 
     // S3-5: noches sin dormir en toda la partida (no solo las seguidas).

@@ -29,6 +29,7 @@
 #include "world/ClaseState.hpp"
 #include "world/ExamenState.hpp"
 #include "world/FinDeSemanaState.hpp"
+#include "systems/Guardado.hpp"
 #include "ui/MenuPausa.hpp"
 #include "ui/ResumenState.hpp"
 #include "world/MenuDestinos.hpp"
@@ -635,6 +636,36 @@ void EstadoExploracion::aplicarFondo()
         escena_->ponerFondo(*fondo);
 
     fondoNocturno_ = noche;
+}
+
+// S3-9: guardado de partida.
+bool EstadoExploracion::guardarPartida()
+{
+    const std::string idEscena = escena_ ? escena_->id() : mapa_.raiz();
+
+    const DatosGuardado datos = Guardado::capturar(
+        estadisticas_, partida_.notas, tiempo_, asistencia_, colapso_,
+        historial_, finDeSemana_, idEscena);
+
+    return Guardado::escribir(datos);
+}
+
+bool EstadoExploracion::cargarPartida()
+{
+    DatosGuardado datos;
+
+    if (!Guardado::leer(datos))
+        return false;
+
+    Guardado::aplicar(datos, estadisticas_, partida_.notas, tiempo_, asistencia_,
+                      colapso_, historial_, finDeSemana_);
+
+    // La partida ya empezo: no repetir la guia ni los avisos de fase.
+    guiaInicialMostrada_ = true;
+    faseVista_ = partida_.faseSemestre();
+
+    cambiarEscena(datos.escena);   // si la escena ya no existe, se queda en la inicial
+    return true;
 }
 
 void EstadoExploracion::cambiarEscena(const std::string& id)
@@ -2161,7 +2192,8 @@ void EstadoExploracion::handleEvent(const sf::Event& event)
     {
         m_stack->pushState(std::make_unique<MenuPausa>(
             m_stack, fuente(), recursos_,
-            [this]() { partida_.peticion = Partida::Peticion::VolverAlMenu; }));
+            [this]() { partida_.peticion = Partida::Peticion::VolverAlMenu; },
+            [this]() { return guardarPartida(); }));
         return;
     }
 
@@ -2658,12 +2690,26 @@ void EstadoExploracion::crearNpcs(const std::string& idEscena)
         if (!dialogos_.existe(d.dialogo))
             continue;
 
-        npcs_.push_back(std::make_unique<Npc>(
+        auto npc = std::make_unique<Npc>(
             crearRect(d.x, d.y, d.ancho, d.alto),
             d.nombre,
             d.dialogo,
             [this](const std::string& id) { hablarCon(id); }
-        ));
+        );
+
+        // Imagen opcional: assets/npcs/<id del dialogo>.png (p. ej. companero_piso.png).
+        // Sin archivo se queda el rectangulo provisional.
+        const std::string clave = "npc_" + d.dialogo;
+        const std::string ruta  = "assets/npcs/" + d.dialogo + ".png";
+        if (recursos_.obtenerTextura(clave) == nullptr && std::filesystem::exists(ruta))
+        {
+            if (recursos_.cargarTextura(clave, ruta))
+                recursos_.obtenerTextura(clave)->setSmooth(true);   // se reduce mucho: sin dientes
+        }
+        if (const sf::Texture* imagen = recursos_.obtenerTextura(clave))
+            npc->ponerImagen(*imagen);
+
+        npcs_.push_back(std::move(npc));
     }
 }
 

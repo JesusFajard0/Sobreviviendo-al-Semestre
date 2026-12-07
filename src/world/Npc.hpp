@@ -3,6 +3,7 @@
 #include <SFML/Graphics.hpp>
 
 #include <functional>
+#include <optional>
 #include <string>
 
 #include "world/Interactuable.hpp"
@@ -31,10 +32,16 @@ public:
     // pasa por delante o por detras del NPC.
     float yPies() const;
 
+    // Imagen del NPC (con fondo transparente). La textura debe seguir viva
+    // mientras exista el NPC (la guarda GestorRecursos). Sin imagen se sigue
+    // viendo el rectangulo provisional.
+    void ponerImagen(const sf::Texture& textura);
+
 private:
     std::string nombre_;
     std::string idDialogo_;
     std::function<void(const std::string&)> alHablar_;
     sf::FloatRect cuerpo_;
     sf::RectangleShape forma_;
+    std::optional<sf::Sprite> sprite_;
 };

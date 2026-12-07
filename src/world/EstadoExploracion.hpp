@@ -41,6 +41,10 @@ class EstadoExploracion : public State
 public:
     EstadoExploracion(StateStack* pila, GestorRecursos& recursos, Partida& partida);
 
+    // S3-9: guardado de partida (un solo espacio: saves/partida.txt).
+    bool guardarPartida();
+    bool cargarPartida();   // llamar justo despues de crear el estado
+
     void handleEvent(const sf::Event& event) override;
     void update(float dt) override;
     void draw(sf::RenderWindow& window) override;

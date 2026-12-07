@@ -65,6 +65,13 @@ public:
     // Guarda la nota de un examen presentado.
     void registrar(const ResultadoExamen& r);
 
+    // S3-9: pone el estado y la nota de un examen guardado (cargar partida).
+    void restaurar(Materia m, EstadoExamen estado, int nota)
+    {
+        estados_[static_cast<int>(m)] = estado;
+        notas_[static_cast<int>(m)]   = nota;
+    }
+
     // El examen paso sin presentarse: nota 0 (no pisa una nota ya guardada).
     void registrarNoPresento(Materia m);
 

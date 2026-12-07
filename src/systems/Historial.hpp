@@ -16,6 +16,13 @@ public:
         platos_  = 0;
     }
 
+    // S3-9: pone los contadores guardados (cargar partida).
+    void restaurar(int fiestas, int platos)
+    {
+        fiestas_ = fiestas;
+        platos_  = platos;
+    }
+
     void registrarFiesta() { ++fiestas_; }
     void registrarPlatos() { ++platos_; }
 

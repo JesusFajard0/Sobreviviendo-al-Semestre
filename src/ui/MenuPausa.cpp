@@ -10,7 +10,7 @@ namespace
     constexpr float ANCHO_VISTA = 640.f;
     constexpr float ALTO_VISTA  = 360.f;
     constexpr float ANCHO_PANEL = 340.f;
-    constexpr float ALTO_PANEL  = 230.f;
+    constexpr float ALTO_PANEL  = 258.f;
     constexpr float ALTO_FILA   = 28.f;
     constexpr float ANCHO_BARRA = 120.f;
     constexpr float PASO_VOLUMEN = 10.f;
@@ -30,11 +30,13 @@ namespace
 MenuPausa::MenuPausa(StateStack* pila,
                      const sf::Font& fuente,
                      GestorRecursos& recursos,
-                     Accion alVolverAlMenu)
+                     Accion alVolverAlMenu,
+                     AccionGuardar alGuardar)
     : State(pila),
       fuente_(fuente),
       recursos_(recursos),
-      alVolverAlMenu_(std::move(alVolverAlMenu))
+      alVolverAlMenu_(std::move(alVolverAlMenu)),
+      alGuardar_(std::move(alGuardar))
 {
 }
 
@@ -97,6 +99,13 @@ void MenuPausa::handleEvent(const sf::Event& event)
             m_stack->popState();   // destruye este menu: no usar this despues
             return;
         }
+        if (seleccion_ == Guardar)
+        {
+            avisoBueno_ = alGuardar_ && alGuardar_();
+            aviso_ = avisoBueno_ ? "Partida guardada" : "No se pudo guardar la partida";
+            tiempoAviso_ = 2.5f;
+            recursos_.reproducirSonido("click");
+        }
         if (seleccion_ == Pantalla)
         {
             recursos_.pedirAlternarPantalla();   // Juego lo atiende en su update
@@ -114,8 +123,10 @@ void MenuPausa::handleEvent(const sf::Event& event)
     }
 }
 
-void MenuPausa::update(float)
+void MenuPausa::update(float dt)
 {
+    if (tiempoAviso_ > 0.f)
+        tiempoAviso_ -= dt;
 }
 
 void MenuPausa::dibujarBarra(sf::RenderWindow& window, float x, float y,
@@ -156,7 +167,7 @@ void MenuPausa::draw(sf::RenderWindow& window)
 
     const std::string pantalla = std::string("Pantalla completa: ") +
                                  (recursos_.pantallaCompleta() ? "Sí" : "No");
-    const std::string etiquetas[CantidadFilas] = { "Continuar", "Música", "Efectos", pantalla, "Volver al menú" };
+    const std::string etiquetas[CantidadFilas] = { "Continuar", "Guardar partida", "Música", "Efectos", pantalla, "Volver al menú" };
 
     for (int i = 0; i < CantidadFilas; ++i)
     {
@@ -182,8 +193,11 @@ void MenuPausa::draw(sf::RenderWindow& window)
         }
     }
 
-    sf::Text ayuda = crearTexto(fuente_, "W/S mover - A/D cambiar - Enter elegir - Esc continuar", 11);
-    ayuda.setFillColor(sf::Color(170, 170, 170));
+    const bool hayAviso = tiempoAviso_ > 0.f;
+    sf::Text ayuda = crearTexto(fuente_,
+        hayAviso ? aviso_ : std::string("W/S mover - A/D cambiar - Enter elegir - Esc continuar"), 11);
+    ayuda.setFillColor(hayAviso ? (avisoBueno_ ? sf::Color(120, 230, 120) : sf::Color(240, 110, 110))
+                                : sf::Color(170, 170, 170));
     ayuda.setPosition(sf::Vector2f(o.x + 16.f, o.y + ALTO_PANEL - 22.f));
     window.draw(ayuda);
 }

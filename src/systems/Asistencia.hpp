@@ -21,6 +21,13 @@ public:
     void registrarAsistencia(Materia m) { ++asistencias_[static_cast<int>(m)]; }
     void registrarFalta(Materia m)      { ++faltas_[static_cast<int>(m)]; }
 
+    // S3-9: pone los contadores guardados (cargar partida).
+    void restaurar(Materia m, int asistencias, int faltas)
+    {
+        asistencias_[static_cast<int>(m)] = asistencias;
+        faltas_[static_cast<int>(m)]      = faltas;
+    }
+
     int asistencias(Materia m) const { return asistencias_[static_cast<int>(m)]; }
     int faltas(Materia m)      const { return faltas_[static_cast<int>(m)]; }
 
