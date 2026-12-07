@@ -25,6 +25,7 @@
 #include "world/Rastros.hpp"
 #include "dialogue/DialogoState.hpp"
 #include "world/AnimacionState.hpp"
+#include "world/ColapsoState.hpp"
 #include "world/BusState.hpp"
 #include "world/ClaseState.hpp"
 #include "world/ExamenState.hpp"
@@ -215,6 +216,17 @@ EstadoExploracion::EstadoExploracion(StateStack* pila,
 {
     hud_.iniciar(recursos_);
 
+    for (int i = 1; i <= 6; ++i)
+    {
+        const std::string clave = "colapso_" + std::to_string(i);
+        recursos_.cargarTextura(
+            clave,
+            "assets/sprites/" + clave + ".png"
+        );
+        if (sf::Texture* t = recursos_.obtenerTextura(clave))
+            t->setSmooth(true);
+    }
+
     // --------------------------------------------------------
     // S2-8: registro temporal de minijuegos.
     // --------------------------------------------------------
@@ -348,7 +360,6 @@ EstadoExploracion::EstadoExploracion(StateStack* pila,
             );
         }
     );
-
 
     // --------------------------------------------------------
     // S3-6: hoja de sprites del personaje.
@@ -726,7 +737,7 @@ void EstadoExploracion::crearObjetos(const std::string& idEscena)
     objetos_.clear();
 
     std::optional<Materia> examenHoy = tiempo_.examenHoy();
-    bool esMañanaDeExamen = examenHoy.has_value() && (tiempo_.bloque() == Bloque::Manana);
+    bool esMananaDeExamen = examenHoy.has_value() && (tiempo_.bloque() == Bloque::Manana);
 
     for (const DatosObjeto& d : datosObjetos_)
     {
@@ -734,7 +745,7 @@ void EstadoExploracion::crearObjetos(const std::string& idEscena)
             continue;
 
         // Si es la mañana del examen, ocultamos el botón de "asistir_clase" del salón correspondiente
-        if (esMañanaDeExamen && d.actividad == "asistir_clase")
+        if (esMananaDeExamen && d.actividad == "asistir_clase")
         {
             bool esSalonCorrespondiente =
                 (idEscena == "salon_calculo" && examenHoy.value() == Materia::Calculo) ||
@@ -770,7 +781,7 @@ void EstadoExploracion::crearObjetos(const std::string& idEscena)
     }
 
     // --- INSTANCIACIÓN DINÁMICA DE EXÁMENES (Solo en la mañana del examen) ---
-    if (esMañanaDeExamen)
+    if (esMananaDeExamen)
     {
         bool mostrarExamen = false;
         if (idEscena == "salon_calculo" && examenHoy.value() == Materia::Calculo)
@@ -830,13 +841,11 @@ void EstadoExploracion::usarActividad(const std::string& idSolicitada)
         (idActividad == "estudiar_casa" ||
          idActividad == "estudiar_biblio");
 
-
     const bool esLavarPlatos =
         (idActividad == "lavar_platos");
 
     const bool esEjercicio =
-    (idActividad == "ejercicio");
-
+        (idActividad == "ejercicio");
 
     if (!aplicandoResultadoMinijuego_ &&
         (esComputadora || esEstudio || esLavarPlatos || esEjercicio))
@@ -852,10 +861,8 @@ void EstadoExploracion::usarActividad(const std::string& idSolicitada)
 
         if (disponibilidad == EstadoActividad::Disponible)
         {
-            
             std::string idMinijuego;
 
-            
             if (esEjercicio)
             {
                 // Hacer ejercicio abre directamente Zona Verde.
@@ -998,7 +1005,6 @@ void EstadoExploracion::usarActividad(const std::string& idSolicitada)
                                     partida_.tiempo
                                 );
 
-                            
                             if (intento.hecha())
                             {
                                 const std::string titulo =
@@ -1033,7 +1039,6 @@ void EstadoExploracion::usarActividad(const std::string& idSolicitada)
                                 "(Presiona ENTER)"
                             );
                         }
-
 
                         return;
                     }
@@ -2353,6 +2358,9 @@ void EstadoExploracion::update(float dt)
     // S2-4: colapso por estadisticas extremas (espera a que se cierre la caja).
     revisarColapso();
 
+    if (!personajeVisible_)
+        return;
+
     // S3-3: cambio de fase (salones nuevos) y rastro de los salones.
     revisarFaseYRastros();
 
@@ -2447,7 +2455,8 @@ void EstadoExploracion::draw(sf::RenderWindow& window)
         rastro->dibujar(window, fuente());
 
     personaje_.ponerHitboxVisible(verColisiones_);
-    personaje_.dibujar(window);
+    if (personajeVisible_)
+        personaje_.dibujar(window);
 
     for (const std::unique_ptr<Npc>& npc : npcs_)
     {
@@ -2671,7 +2680,43 @@ void EstadoExploracion::revisarColapso()
     texto += "\nPierdes un bloque de tiempo.\n\n(Presiona ENTER)";
 
     std::cout << "[Colapso] " << r.mensaje << '\n';
-    mostrarMensaje(texto);
+    mostrarColapso(texto);
+}
+
+void EstadoExploracion::mostrarColapso(const std::string& texto)
+{
+    std::vector<const sf::Texture*> frames;
+    for (int i = 1; i <= 6; ++i)
+    {
+        const sf::Texture* t = recursos_.obtenerTextura("colapso_" + std::to_string(i));
+        if (t == nullptr)
+        {
+            frames.clear();
+            break;
+        }
+        frames.push_back(t);
+    }
+
+    // Si faltan imágenes, se muestra solo el aviso como antes.
+    if (frames.empty())
+    {
+        mostrarMensaje(texto);
+        return;
+    }
+
+    // Cuerpo de 48x72; los pies del sprite quedan ~65 px debajo de la esquina superior.
+    const sf::Vector2f p = personaje_.posicion();
+    const sf::Vector2f pies(p.x + 24.f, p.y + 65.f);
+
+    personajeVisible_ = false;
+    m_stack->pushState(std::make_unique<ColapsoState>(
+        m_stack, fuente(), frames, pies,
+        [this, texto]()
+        {
+            personajeVisible_ = true;
+            mostrarMensaje(texto);   // la caja sale cuando termina la animación
+        }
+    ));
 }
 
 // ---------------------------------------------------------------

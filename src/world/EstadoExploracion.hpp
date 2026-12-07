@@ -19,6 +19,7 @@
 #include "systems/Finales.hpp"
 #include "systems/Historial.hpp"
 #include "ui/Hud.hpp"
+#include "world/AnimacionState.hpp"
 #include "world/DatosObjeto.hpp"
 #include "world/Escena.hpp"
 #include "world/MapaEscenas.hpp"
@@ -98,6 +99,7 @@ private:
 
     // S2-4: si alguna estadistica llego al extremo, hay colapso (pierde un bloque).
     void revisarColapso();
+    void mostrarColapso(const std::string& texto);
 
     // S3-5: despues del examen final: notas, estadisticas y el final que le toco.
     void abrirResumenSemestre();
@@ -130,6 +132,7 @@ private:
 
     // F3: muestra colisiones y puerta encima del arte.
     bool verColisiones_ = false;
+    bool personajeVisible_ = true;   // false mientras corre la animación del colapso
 
     // Herramienta de colisiones (con F3 activo): arrastra el ratón para
     // dibujar un rectángulo; Retroceso borra el último.
