@@ -17,7 +17,7 @@ namespace
     constexpr float ALTO_BOTON  = 26.f;
     constexpr float SEPARACION  = 8.f;
 
-    const char* const ETIQUETAS[] = {"Jugar", "Cómo jugar", "Opciones", "Créditos", "Salir"};
+    const char* const ETIQUETAS[] = {"Jugar", "Continuar", "Cómo jugar", "Opciones", "Créditos", "Salir"};
 
     // Textos de las pantallas secundarias (editar aqui para cambiarlos).
     const char* const TEXTO_COMO_JUGAR =
@@ -65,14 +65,16 @@ MenuState::MenuState(StateStack* pila, const sf::Font& fuente, Accion alJugar, A
 sf::FloatRect MenuState::rectBoton(int indice) const
 {
     const float x = origen_.x + (tam_.x - ANCHO_BOTON) / 2.f;
-    const float y = origen_.y + tam_.y * 0.42f +
-                    static_cast<float>(indice) * (ALTO_BOTON + SEPARACION);
-    return crearRect(x, y, ANCHO_BOTON, ALTO_BOTON);
+    // Con el boton Continuar son 6 botones: se hacen un poco mas bajos.
+    const float alto = hayGuardado_ ? 22.f : ALTO_BOTON;
+    const float sep  = hayGuardado_ ? 6.f  : SEPARACION;
+    const float y = origen_.y + tam_.y * 0.42f + static_cast<float>(indice) * (alto + sep);
+    return crearRect(x, y, ANCHO_BOTON, alto);
 }
 
 int MenuState::botonEn(const sf::Vector2f& punto) const
 {
-    for (int i = 0; i < CantidadOpciones; ++i)
+    for (int i = 0; i < cantidadBotones(); ++i)
     {
         if (rectBoton(i).contains(punto))
             return i;
@@ -82,7 +84,7 @@ int MenuState::botonEn(const sf::Vector2f& punto) const
 
 void MenuState::elegir(int indice)
 {
-    switch (indice)
+    switch (opcionDeFila(indice))
     {
     case Jugar:
     {
@@ -91,6 +93,16 @@ void MenuState::elegir(int indice)
         m_stack->popState();
         if (iniciar)
             iniciar();
+        return;   // el objeto ya no existe
+    }
+
+    case Continuar:
+    {
+        // Igual que Jugar: se saca la accion antes de destruir este objeto.
+        Accion continuar = std::move(alContinuar_);
+        m_stack->popState();
+        if (continuar)
+            continuar();
         return;   // el objeto ya no existe
     }
 
@@ -146,12 +158,12 @@ void MenuState::handleEvent(const sf::Event& event)
         {
         case sf::Keyboard::Key::Up:
         case sf::Keyboard::Key::W:
-            seleccion_ = (seleccion_ + CantidadOpciones - 1) % CantidadOpciones;
+            seleccion_ = (seleccion_ + cantidadBotones() - 1) % cantidadBotones();
             break;
 
         case sf::Keyboard::Key::Down:
         case sf::Keyboard::Key::S:
-            seleccion_ = (seleccion_ + 1) % CantidadOpciones;
+            seleccion_ = (seleccion_ + 1) % cantidadBotones();
             break;
 
         default:
@@ -299,7 +311,7 @@ void MenuState::dibujarPrincipal(sf::RenderWindow& window)
     }
 
     // Botones.
-    for (int i = 0; i < CantidadOpciones; ++i)
+    for (int i = 0; i < cantidadBotones(); ++i)
     {
         const sf::FloatRect caja = rectBoton(i);
         const bool activo = (i == seleccion_);
@@ -311,7 +323,7 @@ void MenuState::dibujarPrincipal(sf::RenderWindow& window)
         boton.setOutlineThickness(2.f);
         window.draw(boton);
 
-        sf::Text etiqueta = hacerTexto(ETIQUETAS[i], 14, activo ? sf::Color::White : sf::Color(200, 200, 215));
+        sf::Text etiqueta = hacerTexto(ETIQUETAS[opcionDeFila(i)], 14, activo ? sf::Color::White : sf::Color(200, 200, 215));
         centrar(etiqueta, caja);
         window.draw(etiqueta);
     }

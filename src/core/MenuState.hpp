@@ -22,6 +22,13 @@ public:
     // S3-7: Juego configura el fondo (puede ser nullptr) y la accion del boton Opciones.
     void fijarFondo(const sf::Texture* textura) { fondoTextura_ = textura; }
     void fijarAlOpciones(Accion alOpciones) { alOpciones_ = std::move(alOpciones); }
+
+    // S3-9: el boton Continuar solo aparece si Juego pasa una accion (hay guardado).
+    void fijarAlContinuar(Accion alContinuar)
+    {
+        alContinuar_  = std::move(alContinuar);
+        hayGuardado_  = static_cast<bool>(alContinuar_);
+    }
     void fijarTitulo(bool dibujar) { dibujarTitulo_ = dibujar; }   // false si la imagen ya trae el titulo
 
     void handleEvent(const sf::Event& event) override;
@@ -29,10 +36,12 @@ public:
     void draw(sf::RenderWindow& window) override;
 
 private:
-    enum Opcion { Jugar = 0, ComoJugar, Opciones, Creditos, Salir, CantidadOpciones };
+    enum Opcion { Jugar = 0, Continuar, ComoJugar, Opciones, Creditos, Salir, CantidadOpciones };
     enum class Pantalla { Principal, ComoJugar, Creditos };
 
     sf::FloatRect rectBoton(int indice) const;
+    int  cantidadBotones() const { return hayGuardado_ ? CantidadOpciones : CantidadOpciones - 1; }
+    int  opcionDeFila(int fila) const { return (!hayGuardado_ && fila >= Continuar) ? fila + 1 : fila; }
     int  botonEn(const sf::Vector2f& punto) const;   // -1 si no hay ninguno
     void elegir(int indice);                         // despues de Jugar no se puede usar this
 
@@ -45,6 +54,8 @@ private:
     Accion alJugar_;
     Accion alSalir_;
     Accion alOpciones_;
+    Accion alContinuar_;
+    bool hayGuardado_ = false;
     const sf::Texture* fondoTextura_ = nullptr;
     bool dibujarTitulo_ = true;
 

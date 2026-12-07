@@ -53,6 +53,7 @@ private:
     enum class ListaMusica { Fondo = 0, Disco = 1 };
 
     void ponerSiguientePista();
+    void continuarPartida();                // S3-9: carga saves/partida.txt
     void configurarMenu(MenuState& menu);   // S3-7: fondo y boton Opciones
 
     sf::Music musica_;

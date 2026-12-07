@@ -10,6 +10,7 @@
 
 #include "core/CompatSFML.hpp"
 #include "core/MenuState.hpp"
+#include "systems/Guardado.hpp"
 #include "ui/OpcionesState.hpp"
 #include "minigames/Minijuego.hpp"
 #include "world/AnimacionState.hpp"
@@ -182,6 +183,10 @@ void Juego::configurarMenu(MenuState& menu)
     menu.fijarFondo(elegido);
     menu.fijarTitulo(!TITULO_EN_IMAGEN);
 
+    // S3-9: Continuar solo aparece si hay una partida guardada.
+    if (Guardado::existe())
+        menu.fijarAlContinuar([this]() { continuarPartida(); });
+
     menu.fijarAlOpciones([this]()
     {
         static const sf::Font fuenteVacia;
@@ -190,6 +195,24 @@ void Juego::configurarMenu(MenuState& menu)
         pila_.pushState(std::make_unique<OpcionesState>(
             &pila_, (fuente != nullptr) ? *fuente : fuenteVacia, recursos_));
     });
+}
+
+// S3-9: retoma la partida guardada (sin intro). Si el archivo esta danado se
+// vuelve al menu en lugar de empezar una partida a medias.
+void Juego::continuarPartida()
+{
+    partida_.reiniciar();
+
+    auto exploracion = std::make_unique<EstadoExploracion>(&pila_, recursos_, partida_);
+
+    if (!exploracion->cargarPartida())
+    {
+        std::cerr << "[Juego] No se pudo cargar saves/partida.txt.\n";
+        mostrarMenu();
+        return;
+    }
+
+    pila_.pushState(std::move(exploracion));
 }
 
 void Juego::iniciarPartida()
