@@ -1328,6 +1328,7 @@ void EstadoExploracion::usarActividad(const std::string& idSolicitada)
     // se ve la animacion y, al terminar, la nota; al cerrarla, la caja de efectos.
     if (examen.has_value())
     {
+        recursos_.reproducirSonido("examen");   // S3-7: se corta al terminar la animacion
         m_stack->pushState(std::make_unique<ExamenState>(m_stack, recursos_, *examen));
         const std::string textoNota =
             "Nota: " + std::to_string(examen->nota) + " / " + std::to_string(Notas::NOTA_MAXIMA) +
@@ -2768,6 +2769,7 @@ void EstadoExploracion::hablarCon(const std::string& idDialogo)
     }
 
     // Se apila encima: mientras dura, la exploracion no recibe teclas.
+    recursos_.reproducirSonido("npc");   // S3-7: sonido al interactuar con un NPC
     m_stack->pushState(std::make_unique<DialogoState>(m_stack, fuente(), *lineas));
 }
 
