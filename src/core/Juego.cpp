@@ -349,7 +349,7 @@ void Juego::actualizar(float dt)
     // S3-7: al terminar una animacion se cortan sus efectos largos.
     if (enAnimacionPrevia_ && anim == nullptr)
     {
-        for (const char* nombre : { "comer_casa", "cafeteria", "ducha", "bostezo", "campana" })
+        for (const char* nombre : { "comer_casa", "cafeteria", "ducha", "bostezo", "campana", "examen" })
             recursos_.detenerSonido(nombre);
     }
     enAnimacionPrevia_ = (anim != nullptr);
