@@ -8,11 +8,17 @@
 # baseAlto: alto (en pixeles del juego) de la franja inferior que bloquea el paso;
 #           el resto del mueble se puede rodear por detras
 
-m# mueble | idEscena | sprite | x | y | escala o ancho | baseAlto
+# mueble | idEscena | sprite | x | y | escala o ancho | baseAlto
 
 mueble | apartamento | cama          |  22 |  70 | 112 | 104
-mueble | apartamento | mesa_estudio  | 225 | 145 | 185 |  78
+mueble | apartamento | mesa_estudio  | 225 | 145 | 185 |  80
 mueble | apartamento | cocina        | 387 |  47 | 165 |  56
 mueble | apartamento | escritorio    |  31 | 243 | 112 |  75
 mueble | apartamento | gimnasio      | 275 | 296 | 124 | 36
 mueble | apartamento | mesa_lectura  | 480 | 246 |  88 |  16
+mueble | salon_calculo | mesa_uni       | 257 | 214 | 140 | 0
+mueble | salon_fisica   | mesa_uni       | 257 | 214 | 140 | 0
+mueble | laboratorio    | mesa_uni       | 257 | 214 | 140 | 0
+mueble | biblioteca     | mesa_biblio    | 234 | 225 | 180 | 0
+mueble | universidad    | mesa_pingpong  | 354 | 174 | 200 | 0
+mueble | cafeteria      | mesa_cafeteria | 255 | 225 | 130 | 0
