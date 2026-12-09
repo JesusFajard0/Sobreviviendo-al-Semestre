@@ -32,6 +32,9 @@
 #include "world/FinDeSemanaState.hpp"
 #include "systems/Guardado.hpp"
 #include "ui/MenuPausa.hpp"
+#include "ui/PedirNombreState.hpp"
+#include "ui/RankingState.hpp"
+#include "systems/Ranking.hpp"
 #include "ui/ResumenState.hpp"
 #include "world/MenuDestinos.hpp"
 #include "minigames/MinijuegoPrueba.hpp"
@@ -1594,7 +1597,21 @@ void EstadoExploracion::abrirResumenSemestre()
 
     m_stack->pushState(std::make_unique<ResumenState>(
         m_stack, fuente(), resumen, imagen,
-        [this]() { partida_.peticion = Partida::Peticion::VolverAlMenu; }));
+        [this, resumen]()
+        {
+            // S3-10: antes de volver al menu se pide el nombre para el ranking.
+            auto volver = [this]() { partida_.peticion = Partida::Peticion::VolverAlMenu; };
+
+            m_stack->pushState(std::make_unique<PedirNombreState>(
+                m_stack, fuente(), resumen.nombreFinal, resumen.promedio,
+                [this, resumen, volver](const std::string& nombre)
+                {
+                    const int posicion = Ranking::agregar(Ranking::desdeResumen(nombre, resumen));
+                    m_stack->pushState(std::make_unique<RankingState>(
+                        m_stack, fuente(), posicion, volver));
+                },
+                volver));
+        }));
 }
 
 void EstadoExploracion::abrirMenuDestinos()

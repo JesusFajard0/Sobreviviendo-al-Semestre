@@ -12,6 +12,7 @@
 #include "core/MenuState.hpp"
 #include "systems/Guardado.hpp"
 #include "ui/OpcionesState.hpp"
+#include "ui/RankingState.hpp"
 #include "minigames/Minijuego.hpp"
 #include "world/AnimacionState.hpp"
 #include "world/BusState.hpp"
@@ -194,6 +195,16 @@ void Juego::configurarMenu(MenuState& menu)
 
         pila_.pushState(std::make_unique<OpcionesState>(
             &pila_, (fuente != nullptr) ? *fuente : fuenteVacia, recursos_));
+    });
+
+    // S3-10: ranking de partidas terminadas.
+    menu.fijarAlRanking([this]()
+    {
+        static const sf::Font fuenteVacia;
+        const sf::Font* fuente = recursos_.obtenerFuente("principal");
+
+        pila_.pushState(std::make_unique<RankingState>(
+            &pila_, (fuente != nullptr) ? *fuente : fuenteVacia, -1, nullptr));
     });
 }
 
