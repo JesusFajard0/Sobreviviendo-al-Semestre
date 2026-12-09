@@ -2,10 +2,10 @@
 # nombre debajo. Al acercarse el jugador ve "[E]" y puede hablar con el.
 # idDialogo debe existir en data/dialogos.txt. La vista mide 640 x 360.
 
-npc | apartamento   | Compañero de piso | companero_piso        | 170 | 215 | 24 | 36
-npc | universidad   | Estudiante        | estudiante_patio      | 160 | 180 | 24 | 36
-npc | biblioteca    | Bibliotecaria     | bibliotecaria         |  90 | 170 | 24 | 36
-npc | cafeteria     | Cafetero          | cafetero              |  170 | 190 | 24 | 36
-npc | salon_calculo | Profesor          | profesor_calculo      |  180 | 170 | 24 | 36
-npc | salon_fisica  | Profesor          | profesor_fisica       |  180 | 170 | 24 | 36
-npc | laboratorio   | Profesor          | profesor_programacion |  200 | 170 | 24 | 36
+npc | apartamento   | Daniel | companero_piso        | 170 | 215 | 24 | 36
+npc | universidad   | Maria        | estudiante_patio      | 160 | 180 | 24 | 36
+npc | biblioteca    | Patricia     | bibliotecaria         |  90 | 170 | 24 | 36
+npc | cafeteria     | Jesus          | cafetero              |  170 | 190 | 24 | 36
+npc | salon_calculo | Derwis          | profesor_calculo      |  180 | 170 | 24 | 36
+npc | salon_fisica  | Carlos Jaime          | profesor_fisica       |  180 | 170 | 24 | 36
+npc | laboratorio   | Mujica          | profesor_programacion |  200 | 170 | 24 | 36
