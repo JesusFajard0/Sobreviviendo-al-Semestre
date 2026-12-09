@@ -10,9 +10,9 @@
 # --- Apartamento ---
 objeto | apartamento | cama            |  26 |  86 | 108 | 116
 objeto | apartamento | ducharse        | 285 |  95 |  72 |  42
-objeto | apartamento | lavar_platos    | 403 |  94 | 132 |  54
-objeto | apartamento | comer_casa      | 316 | 161 |  74 |  79
-objeto | apartamento | estudiar_casa   | 232 | 157 |  70 |  84
+objeto | apartamento | lavar_platos    | 402 | 103 | 132 |  54
+objeto | apartamento | comer_casa      | 315 | 157 |  62 |  89
+objeto | apartamento | estudiar_casa   | 226 | 153 |  61 |  88
 objeto | apartamento | computadora     |  42 | 244 | 101 |  69
 objeto | apartamento | ejercicio       | 278 | 286 | 105 |  40
 objeto | apartamento | leer_manual     | 448 | 273 | 142 |  74
@@ -20,9 +20,9 @@ objeto | apartamento | leer_manual     | 448 | 273 | 142 |  74
 
 # --- Universidad ---
 objeto | biblioteca  | estudiar_biblio | 394 | 208 | 153 | 72
-objeto | cafeteria   | comer_cafeteria | 250 |  90 | 140 | 50
+objeto | cafeteria   | comer_cafeteria | 250 | 180 | 140 |  50
 
 # --- Salones de Clase ---
-objeto | salon_calculo | asistir_clase | 250 | 150 | 140 | 50
-objeto | salon_fisica  | asistir_clase | 250 | 150 | 140 | 50
-objeto | laboratorio   | asistir_clase | 250 | 150 | 140 | 50
+objeto | salon_calculo | asistir_clase | 258 | 227 | 140 | 50
+objeto | salon_fisica  | asistir_clase | 254 | 243 | 140 | 50
+objeto | laboratorio   | asistir_clase | 261 | 210 | 140 | 50

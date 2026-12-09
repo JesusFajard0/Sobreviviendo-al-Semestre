@@ -34,6 +34,10 @@ rect_colision|apartamento|587|126|41|14
 rect_colision|apartamento|594|145|20|15
 rect_colision|apartamento|607|161|33|12
 rect_colision|apartamento|626|177|14|24
+rect_colision|apartamento|364|239|17|5
+rect_colision|apartamento|174|221|17|23
+rect_colision|apartamento|344|224|15|19
+rect_colision|apartamento|369|240|4|4
 
 rect_salida|universidad|294|93|50|100
 rect_colision|universidad|0|305|131|55
@@ -71,21 +75,64 @@ rect_colision|universidad|71|219|33|20
 rect_colision|universidad|66|179|18|22
 rect_colision|universidad|279|150|89|19
 
-rect_salida|salon_calculo|560|140|50|100
-rect_colision|salon_calculo|100|95|440|20
+rect_salida|salon_calculo|567|144|50|100
+rect_colision|salon_calculo|137|148|441|46
+rect_colision|salon_calculo|0|137|135|47
+rect_colision|salon_calculo|0|182|133|12
+rect_colision|salon_calculo|0|193|88|11
+rect_colision|salon_calculo|0|202|63|11
+rect_colision|salon_calculo|3|214|47|9
+rect_colision|salon_calculo|560|139|79|59
+rect_colision|salon_calculo|618|187|22|25
 
-rect_salida|salon_fisica|560|140|50|100
+rect_salida|salon_fisica|578|119|50|100
 rect_colision|salon_fisica|100|95|440|20
+rect_colision|salon_fisica|0|160|153|28
+rect_colision|salon_fisica|0|185|35|41
+rect_colision|salon_fisica|29|169|100|28
+rect_colision|salon_fisica|30|186|81|17
+rect_colision|salon_fisica|30|196|56|16
+rect_colision|salon_fisica|144|161|428|32
+rect_colision|salon_fisica|571|153|69|40
+rect_colision|salon_fisica|317|165|2|2
+rect_colision|salon_fisica|323|174|2|2
+rect_colision|salon_fisica|566|158|74|41
+rect_colision|salon_fisica|592|147|48|69
 
 rect_salida|laboratorio|560|140|50|100
 rect_colision|laboratorio|100|95|440|20
+rect_colision|laboratorio|0|109|640|82
+rect_colision|laboratorio|0|177|6|57
+rect_colision|laboratorio|0|187|66|23
+rect_colision|laboratorio|3|211|67|3
+rect_colision|laboratorio|5|175|29|53
+rect_colision|laboratorio|35|178|21|41
+rect_colision|laboratorio|89|156|21|51
+rect_colision|laboratorio|110|160|45|36
+rect_colision|laboratorio|58|178|30|35
+rect_colision|laboratorio|614|145|26|72
+rect_colision|laboratorio|590|131|32|82
 
 rect_salida|biblioteca|295|109|50|100
-rect_colision|biblioteca|133|165|159|17
-rect_colision|biblioteca|349|165|162|17
+rect_colision|biblioteca|514|144|124|44
+rect_colision|biblioteca|552|174|88|25
+rect_colision|biblioteca|595|186|45|23
+rect_colision|biblioteca|0|172|79|21
+rect_colision|biblioteca|82|151|53|31
+rect_colision|biblioteca|20|148|73|42
+rect_colision|biblioteca|0|163|31|50
+rect_colision|biblioteca|92|161|19|32
+rect_colision|biblioteca|282|140|75|43
+rect_colision|biblioteca|129|152|155|29
+rect_colision|biblioteca|356|148|161|36
+rect_colision|biblioteca|135|168|153|19
 
 rect_salida|cafeteria|560|140|50|100
-rect_colision|cafeteria|100|95|440|20
+rect_colision|cafeteria|0|173|95|41
+rect_colision|cafeteria|105|158|97|55
+rect_colision|cafeteria|209|149|339|66
+rect_colision|cafeteria|550|156|90|48
+rect_colision|cafeteria|332|109|5|6
 
 rect_salida|banos_wc|560|140|50|100
 rect_colision|banos_wc|100|95|440|20
