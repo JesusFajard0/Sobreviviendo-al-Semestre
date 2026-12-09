@@ -1327,6 +1327,13 @@ void EstadoExploracion::usarActividad(const std::string& idSolicitada)
             cargarImagenesAnimacion(recursos_, "duchar")));
     }
 
+    if (idActividad == "ping_pong")
+    {
+        m_stack->pushState(std::make_unique<AnimacionState>(
+            m_stack, fuente(), hojaPersonaje, TipoAnimacion::PingPong, "",
+            cargarImagenesAnimacion(recursos_, "pingpong")));
+    }
+
     // S2-6: pantalla con la nota. Va debajo de la animacion del examen: primero
     // se ve la animacion y, al terminar, la nota; al cerrarla, la caja de efectos.
     if (examen.has_value())
