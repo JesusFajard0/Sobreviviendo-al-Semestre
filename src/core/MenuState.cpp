@@ -17,7 +17,7 @@ namespace
     constexpr float ALTO_BOTON  = 26.f;
     constexpr float SEPARACION  = 8.f;
 
-    const char* const ETIQUETAS[] = {"Jugar", "Continuar", "Cómo jugar", "Opciones", "Créditos", "Salir"};
+    const char* const ETIQUETAS[] = {"Jugar", "Continuar", "Cómo jugar", "Opciones", "Ranking", "Créditos", "Salir"};
 
     // Textos de las pantallas secundarias (editar aqui para cambiarlos).
     const char* const TEXTO_COMO_JUGAR =
@@ -65,10 +65,13 @@ MenuState::MenuState(StateStack* pila, const sf::Font& fuente, Accion alJugar, A
 sf::FloatRect MenuState::rectBoton(int indice) const
 {
     const float x = origen_.x + (tam_.x - ANCHO_BOTON) / 2.f;
-    // Con el boton Continuar son 6 botones: se hacen un poco mas bajos.
-    const float alto = hayGuardado_ ? 22.f : ALTO_BOTON;
-    const float sep  = hayGuardado_ ? 6.f  : SEPARACION;
-    const float y = origen_.y + tam_.y * 0.42f + static_cast<float>(indice) * (alto + sep);
+    // Hay 6 botones (7 con Continuar): se hacen mas bajos para que todos
+    // quepan sobre el texto de ayuda del pie.
+    const int n = cantidadBotones();
+    const float alto = (n >= 7) ? 20.f : 22.f;
+    const float sep  = (n >= 7) ? 5.f  : 6.f;
+    const float inicio = (n >= 7) ? 0.40f : 0.42f;
+    const float y = origen_.y + tam_.y * inicio + static_cast<float>(indice) * (alto + sep);
     return crearRect(x, y, ANCHO_BOTON, alto);
 }
 
@@ -113,6 +116,11 @@ void MenuState::elegir(int indice)
     case Opciones:
         if (alOpciones_)
             alOpciones_();   // Juego abre la pantalla de opciones encima
+        break;
+
+    case Ranking:
+        if (alRanking_)
+            alRanking_();   // Juego abre el ranking encima
         break;
 
     case Creditos:
@@ -323,7 +331,7 @@ void MenuState::dibujarPrincipal(sf::RenderWindow& window)
         boton.setOutlineThickness(2.f);
         window.draw(boton);
 
-        sf::Text etiqueta = hacerTexto(ETIQUETAS[opcionDeFila(i)], 14, activo ? sf::Color::White : sf::Color(200, 200, 215));
+        sf::Text etiqueta = hacerTexto(ETIQUETAS[opcionDeFila(i)], cantidadBotones() >= 7 ? 12u : 14u, activo ? sf::Color::White : sf::Color(200, 200, 215));
         centrar(etiqueta, caja);
         window.draw(etiqueta);
     }

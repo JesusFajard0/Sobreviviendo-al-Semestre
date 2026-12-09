@@ -22,6 +22,7 @@ public:
     // S3-7: Juego configura el fondo (puede ser nullptr) y la accion del boton Opciones.
     void fijarFondo(const sf::Texture* textura) { fondoTextura_ = textura; }
     void fijarAlOpciones(Accion alOpciones) { alOpciones_ = std::move(alOpciones); }
+    void fijarAlRanking(Accion alRanking) { alRanking_ = std::move(alRanking); }   // S3-10
 
     // S3-9: el boton Continuar solo aparece si Juego pasa una accion (hay guardado).
     void fijarAlContinuar(Accion alContinuar)
@@ -36,7 +37,7 @@ public:
     void draw(sf::RenderWindow& window) override;
 
 private:
-    enum Opcion { Jugar = 0, Continuar, ComoJugar, Opciones, Creditos, Salir, CantidadOpciones };
+    enum Opcion { Jugar = 0, Continuar, ComoJugar, Opciones, Ranking, Creditos, Salir, CantidadOpciones };
     enum class Pantalla { Principal, ComoJugar, Creditos };
 
     sf::FloatRect rectBoton(int indice) const;
@@ -54,6 +55,7 @@ private:
     Accion alJugar_;
     Accion alSalir_;
     Accion alOpciones_;
+    Accion alRanking_;
     Accion alContinuar_;
     bool hayGuardado_ = false;
     const sf::Texture* fondoTextura_ = nullptr;
