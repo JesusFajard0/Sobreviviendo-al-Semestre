@@ -14,14 +14,14 @@ resalte | apartamento   | leer_manual     | 486 | 263 |  54 |  37 | e=524,335
 # --- Universidad ---
 resalte | universidad   | puerta          | 294 |  93 |  50 | 100 | e=322,121
 resalte | biblioteca    | puerta          | 295 | 109 |  50 | 100 | e=320,132
-resalte | biblioteca    | estudiar_biblio | 449 | 226 |  50 |  26
+resalte | biblioteca    | estudiar_biblio | 252 | 226 | 143 |  44 | e=324,329
 resalte | cafeteria     | puerta          | 560 | 140 |  50 | 100
 resalte | cafeteria     | comer_cafeteria | 298 |  89 |  50 |  26 | e=322,74
  
 # --- Salones de Clase ---
 resalte | salon_calculo | puerta          | 560 | 140 |  50 | 100 | e=606,135
-resalte | salon_calculo | asistir_clase   | 303 | 237 |  50 |  26 | e=329,307
+resalte | salon_calculo | asistir_clase   | 269 | 227 | 114 |  36 | e=329,307
 resalte | salon_fisica  | puerta          | 560 | 140 |  50 | 100
-resalte | salon_fisica  | asistir_clase   | 300 | 253 |  50 |  26 | e=326,224
+resalte | salon_fisica  | asistir_clase   | 269 | 227 | 114 |  36 | e=329,307
 resalte | laboratorio   | puerta          | 560 | 140 |  50 | 100
-resalte | laboratorio   | asistir_clase   | 305 | 224 |  50 |  26 | e=334,283
+resalte | laboratorio   | asistir_clase   | 269 | 227 | 114 |  36 | e=329,307

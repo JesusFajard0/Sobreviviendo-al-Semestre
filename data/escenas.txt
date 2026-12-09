@@ -6,7 +6,7 @@ escena|discoteca|Discoteca|apartamento|1|animacion|-|120,60,160|0|0
 escena|salon_calculo|Salón de Cálculo|universidad|1|normal|-|180,200,230|320|250
 escena|salon_fisica|Salón de Física|universidad|2|normal|-|190,220,200|320|250
 escena|laboratorio|Laboratorio de Programación|universidad|3|normal|-|170,170,190|320|250
-escena|biblioteca|Biblioteca|universidad|1|normal|-|190,160,130|320|250
+escena|biblioteca|Biblioteca|universidad|1|normal|-|190,160,130|460|165
 escena|cafeteria|Cafetería|universidad|1|normal|-|230,190,140|320|250
 escena|banos_wc|Baños / WC|apartamento|1|normal|-|175,195,205|320|250
 escena|pasillo_facultad|Pasillo de la Facultad|universidad|1|normal|-|165,170,180|320|250
@@ -34,10 +34,7 @@ rect_colision|apartamento|587|126|41|14
 rect_colision|apartamento|594|145|20|15
 rect_colision|apartamento|607|161|33|12
 rect_colision|apartamento|626|177|14|24
-rect_colision|apartamento|364|239|17|5
 rect_colision|apartamento|174|221|17|23
-rect_colision|apartamento|344|224|15|19
-rect_colision|apartamento|369|240|4|4
 
 rect_salida|universidad|294|93|50|100
 rect_colision|universidad|0|305|131|55
@@ -84,6 +81,7 @@ rect_colision|salon_calculo|0|202|63|11
 rect_colision|salon_calculo|3|214|47|9
 rect_colision|salon_calculo|560|139|79|59
 rect_colision|salon_calculo|618|187|22|25
+rect_colision|salon_calculo|264|238|124|54
 
 rect_salida|salon_fisica|578|119|50|100
 rect_colision|salon_fisica|100|95|440|20
@@ -98,6 +96,7 @@ rect_colision|salon_fisica|317|165|2|2
 rect_colision|salon_fisica|323|174|2|2
 rect_colision|salon_fisica|566|158|74|41
 rect_colision|salon_fisica|592|147|48|69
+rect_colision|salon_fisica|264|238|124|54
 
 rect_salida|laboratorio|560|140|50|100
 rect_colision|laboratorio|100|95|440|20
@@ -112,6 +111,8 @@ rect_colision|laboratorio|110|160|45|36
 rect_colision|laboratorio|58|178|30|35
 rect_colision|laboratorio|614|145|26|72
 rect_colision|laboratorio|590|131|32|82
+rect_colision|laboratorio|264|238|124|54
+rect_colision|laboratorio|192|151|37|57
 
 rect_salida|biblioteca|295|109|50|100
 rect_colision|biblioteca|514|144|124|44
@@ -126,6 +127,7 @@ rect_colision|biblioteca|282|140|75|43
 rect_colision|biblioteca|129|152|155|29
 rect_colision|biblioteca|356|148|161|36
 rect_colision|biblioteca|135|168|153|19
+rect_colision|biblioteca|206|248|235|75
 
 rect_salida|cafeteria|560|140|50|100
 rect_colision|cafeteria|0|173|95|41
@@ -133,6 +135,7 @@ rect_colision|cafeteria|105|158|97|55
 rect_colision|cafeteria|209|149|339|66
 rect_colision|cafeteria|550|156|90|48
 rect_colision|cafeteria|332|109|5|6
+rect_colision|cafeteria|265|245|110|39
 
 rect_salida|banos_wc|560|140|50|100
 rect_colision|banos_wc|100|95|440|20

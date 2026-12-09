@@ -31,6 +31,7 @@ asistir_clase   | Asistir a clase      | manana         | * | 1 | -25 |  4 |  -8
 estudiar_biblio | Estudiar en biblioteca | manana,tarde | * | 1 | -30 |  5 |  -4 |  12 |  -5 |   0 | 2
 comer_cafeteria | Comer en cafeteria   | manana,tarde   | * | 0 |  14 |  0 |   4 |  -3 |   5 | -15 | 2
 socializar      | Socializar en el patio | manana,tarde | * | 0 |  -3 |  0 |   6 |  -5 |   8 |   0 | 2
+ping_pong       | Jugar ping-pong      | manana,tarde   | * | 0 |  -6 |  0 |   5 |  -5 |   8 |   0 | 1
 presentar_examen| Presentar examen     | manana,tarde   | viernes | 1 | -35 | 0 | -15 |  40 |  -8 |   0 | 1
 
 # --- Salidas ---
