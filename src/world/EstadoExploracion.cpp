@@ -2363,6 +2363,10 @@ void EstadoExploracion::update(float dt)
         alfaMensaje_ = std::min(255.f, alfaMensaje_ + dt * VELOCIDAD_TRANSICION_CAJA);
     }
 
+    // S2-4: colapso primero, para que aparezca apenas se cierre la caja de la
+    // actividad y antes de que el fin de semana avance a la nueva semana.
+    revisarColapso();
+
     // Fin de semana, fin de semestre y escenas que cierran (los provoque una
     // actividad o una tecla de depuración).
     revisarEventosTiempo();
@@ -2372,9 +2376,6 @@ void EstadoExploracion::update(float dt)
         if (escena_ && noche != fondoNocturno_)
             aplicarFondo();
     }
-
-    // S2-4: colapso por estadisticas extremas (espera a que se cierre la caja).
-    revisarColapso();
 
     if (!personajeVisible_)
         return;
@@ -2678,24 +2679,33 @@ void EstadoExploracion::revisarColapso()
 
     std::string texto = std::string("== COLAPSO ==\n\n") + r.mensaje + ".\n";
 
-    // Pierde tiempo igual que la tecla T: al cambiar de dia se reinician los contadores.
-    for (int i = 0; i < r.bloquesPerdidos; ++i)
+    // En fin de semana o con el semestre terminado el tiempo no avanza,
+    // asi que no se pierde ningun bloque.
+    const bool puedePerderTiempo =
+        !tiempo_.enFinDeSemana() && !tiempo_.semestreTerminado();
+
+    if (puedePerderTiempo)
     {
-        const EventoTiempo ev = tiempo_.avanzarBloque();
-
-        if (ev == EventoTiempo::NuevoDia || ev == EventoTiempo::NuevaSemana)
-            partida_.actividades.reiniciarContadores();
-
-        if (ev == EventoTiempo::NuevoDia || ev == EventoTiempo::FinDeSemana)
+        for (int i = 0; i < r.bloquesPerdidos; ++i)
         {
-            finDeSemana_.cerrarDia();   // S2-5
-            const ResultadoAmanecer noche = colapso_.alAmanecer(estadisticas_);
-            if (!noche.durmio)
-                texto += std::string("\n") + noche.mensaje + "\n";
+            const EventoTiempo ev = tiempo_.avanzarBloque();
+
+            if (ev == EventoTiempo::NuevoDia || ev == EventoTiempo::NuevaSemana)
+                partida_.actividades.reiniciarContadores();
+
+            if (ev == EventoTiempo::NuevoDia || ev == EventoTiempo::FinDeSemana)
+            {
+                finDeSemana_.cerrarDia();   // S2-5
+                const ResultadoAmanecer noche = colapso_.alAmanecer(estadisticas_);
+                if (!noche.durmio)
+                    texto += std::string("\n") + noche.mensaje + "\n";
+            }
         }
+
+        texto += "\nPierdes un bloque de tiempo.\n";
     }
 
-    texto += "\nPierdes un bloque de tiempo.\n\n(Presiona ENTER)";
+    texto += "\n(Presiona ENTER)";
 
     std::cout << "[Colapso] " << r.mensaje << '\n';
     mostrarColapso(texto);
@@ -2929,3 +2939,4 @@ void EstadoExploracion::revisarFaseYRastros()
     if (!texto.empty())
         mostrarMensaje(texto + "\n\n(Presiona ENTER)");
 }
+ 
