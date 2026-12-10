@@ -80,6 +80,7 @@ float AnimacionState::duracion() const
     case TipoAnimacion::Siesta:    return 2.4f;
     case TipoAnimacion::Duchar:    return 3.2f;
     case TipoAnimacion::Comer:     return 3.6f;
+    case TipoAnimacion::PingPong:  return 4.8f;   // 4 imagenes de 1.2 s
     }
     return 3.f;
 }
@@ -248,6 +249,7 @@ void AnimacionState::draw(sf::RenderWindow& window)
     case TipoAnimacion::Siesta:    dibujarDormir(window, false);  break;
     case TipoAnimacion::Duchar:    dibujarDuchar(window);         break;
     case TipoAnimacion::Comer:     dibujarComer(window);          break;
+    case TipoAnimacion::PingPong:  dibujarPingPong(window);       break;
     }
 
     dibujarTextoFinal(window);
@@ -492,6 +494,48 @@ void AnimacionState::dibujarConImagenes(sf::RenderWindow& w)
         const std::string suspensivos(static_cast<std::size_t>(puntos), '.');
         const std::string lugar = detalle_.empty() ? "Comiendo" : ("Comiendo " + detalle_);
         rotulo(w, lugar + suspensivos);
+        break;
+    }
+
+    case TipoAnimacion::PingPong:
+    {
+        // Partido en orden, sin repetir: recibe, rebota en la mesa,
+        // se le va al rival y celebra. Fundido corto entre imagenes.
+        const float tramoTotal  = duracion() / static_cast<float>(std::max(1, n));
+        const float fundidoPaso = std::min(0.35f, tramoTotal * 0.3f);
+
+        const int actual    = std::min(static_cast<int>(t_ / tramoTotal), n - 1);
+        const int siguiente = std::min(actual + 1, n - 1);
+
+        float fund = 0.f;
+        if (actual != siguiente)
+        {
+            const float finActual = static_cast<float>(actual + 1) * tramoTotal;
+            fund = suavizar((t_ - (finActual - fundidoPaso)) / fundidoPaso);
+        }
+
+        // Pequeno "golpe" de zoom al empezar cada imagen, como un raquetazo.
+        const float desdeCambio = t_ - static_cast<float>(actual) * tramoTotal;
+        const float golpe = 0.02f * std::max(0.f, 1.f - desdeCambio / 0.25f);
+        const float zoom  = 1.01f + 0.03f * p + golpe;
+
+        imagen(w, *imagenes_[actual], 1.f, zoom);
+        if (fund > 0.f)
+            imagen(w, *imagenes_[siguiente], fund, zoom);
+
+        if (!hayFinal)
+        {
+            if (n > 1 && actual == n - 1)
+            {
+                rotulo(w, "¡Ganaste el partido!");
+            }
+            else
+            {
+                const int puntos = (static_cast<int>(t_ * 2.5f) % 3) + 1;
+                const std::string suspensivos(static_cast<std::size_t>(puntos), '.');
+                rotulo(w, "Jugando ping-pong" + suspensivos);
+            }
+        }
         break;
     }
     }
@@ -827,5 +871,44 @@ void AnimacionState::dibujarComer(sf::RenderWindow& w)
     const std::string suspensivos(static_cast<std::size_t>(puntos), '.');
     const std::string lugar = detalle_.empty() ? "Comiendo" : ("Comiendo " + detalle_);
     texto(w, lugar + suspensivos, 14, 320.f, 316.f, BLANCO);
+    barra(w);
+}
+
+// ---------------------------------------------------------------
+// Ping-pong: respaldo sencillo si no hay imagenes en assets/animaciones/
+// ---------------------------------------------------------------
+
+void AnimacionState::dibujarPingPong(sf::RenderWindow& w)
+{
+    const sf::Color oscuro(30, 30, 40);
+
+    rect(w, 0.f, 0.f, ANCHO, ALTO, sf::Color(150, 200, 240));     // cielo
+    rect(w, 0.f, 150.f, ANCHO, 210.f, sf::Color(205, 160, 130));  // piso del patio
+
+    // Mesa azul con lineas blancas y red.
+    rect(w, 170.f, 196.f, 300.f, 70.f, sf::Color(40, 80, 190));
+    rect(w, 170.f, 196.f, 300.f, 2.f, BLANCO);
+    rect(w, 170.f, 264.f, 300.f, 2.f, BLANCO);
+    rect(w, 170.f, 230.f, 300.f, 1.f, BLANCO);
+    rect(w, 318.f, 182.f, 4.f, 84.f, oscuro);                      // red
+    rect(w, 184.f, 266.f, 6.f, 40.f, oscuro);                      // patas
+    rect(w, 450.f, 266.f, 6.f, 40.f, oscuro);
+
+    // Jugadores a cada lado, mirando hacia la mesa.
+    personaje(w, 2, 0, 130.f, 280.f, 2.f);   // izquierda, mira a la derecha
+    personaje(w, 1, 0, 510.f, 280.f, 2.f);   // derecha, mira a la izquierda
+
+    // Pelota: va y viene botando en cada mitad de la mesa.
+    const float ciclo = std::fmod(t_ * 0.9f, 2.f);
+    const float ida   = (ciclo < 1.f) ? ciclo : 2.f - ciclo;   // 0 a 1 y vuelta
+    const float x     = 190.f + ida * 260.f;
+    const float alto  = std::fabs(std::sin(ida * PI * 2.f)) * 40.f;
+
+    circulo(w, x, 232.f, 4.f, sf::Color(0, 0, 0, 70));             // sombra
+    circulo(w, x, 226.f - alto, 4.f, BLANCO);
+
+    const int puntos = (static_cast<int>(t_ * 2.5f) % 3) + 1;
+    const std::string suspensivos(static_cast<std::size_t>(puntos), '.');
+    texto(w, "Jugando ping-pong" + suspensivos, 14, 320.f, 316.f, BLANCO);
     barra(w);
 }
