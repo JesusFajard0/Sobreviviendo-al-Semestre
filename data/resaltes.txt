@@ -17,7 +17,7 @@ resalte | universidad   | ping_pong       | 373 | 201 | 130 |  50 | e=442,271
 resalte | biblioteca    | puerta          | 295 | 109 |  50 | 100 | e=320,132
 resalte | biblioteca    | estudiar_biblio | 252 | 226 | 143 |  44 | e=324,329
 resalte | cafeteria     | puerta          | 560 | 140 |  50 | 100
-resalte | cafeteria     | comer_cafeteria | 298 |  89 |  50 |  26 | e=322,74
+resalte | cafeteria     | comer_cafeteria | 286 | 245 |  50 |  26 | e=319,322
  
 # --- Salones de Clase ---
 resalte | salon_calculo | puerta          | 560 | 140 |  50 | 100 | e=606,135
