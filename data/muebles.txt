@@ -20,5 +20,5 @@ mueble | salon_calculo | mesa_uni       | 257 | 214 | 140 | 0
 mueble | salon_fisica   | mesa_uni       | 257 | 214 | 140 | 0
 mueble | laboratorio    | mesa_uni       | 257 | 214 | 140 | 0
 mueble | biblioteca     | mesa_biblio    | 234 | 225 | 180 | 0
-mueble | universidad    | mesa_pingpong  | 354 | 174 | 200 | 0
+mueble | universidad    | mesa_pingpong  | 360 | 188 | 150 | 0
 mueble | cafeteria      | mesa_cafeteria | 255 | 225 | 130 | 0

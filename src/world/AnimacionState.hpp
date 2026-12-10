@@ -23,7 +23,8 @@ enum class TipoAnimacion
     Dormir,    // de noche: anochece, se duerme y amanece
     Siesta,    // version corta y de dia
     Duchar,
-    Comer
+    Comer,
+    PingPong   // partido en el patio: recibe, rebota, se le va al rival y celebra
 };
 
 class AnimacionState : public State
@@ -70,6 +71,7 @@ private:
     void dibujarDormir(sf::RenderWindow& w, bool noche);
     void dibujarDuchar(sf::RenderWindow& w);
     void dibujarComer(sf::RenderWindow& w);
+    void dibujarPingPong(sf::RenderWindow& w);
 
     // Utilidades de dibujo (todas aplican el fundido k_).
     sf::Color alfa(const sf::Color& c) const;
