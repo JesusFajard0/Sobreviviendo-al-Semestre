@@ -71,6 +71,7 @@ rect_colision|universidad|49|227|27|27
 rect_colision|universidad|71|219|33|20
 rect_colision|universidad|66|179|18|22
 rect_colision|universidad|279|150|89|19
+rect_colision|universidad|366|200|135|54
 
 rect_salida|salon_calculo|567|144|50|100
 rect_colision|salon_calculo|137|148|441|46

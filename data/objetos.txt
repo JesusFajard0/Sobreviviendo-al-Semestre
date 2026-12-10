@@ -21,7 +21,7 @@ objeto | apartamento | leer_manual     | 448 | 273 | 142 |  74
 # --- Universidad ---
 objeto | biblioteca    | estudiar_biblio | 230 | 233 | 193 |  86
 objeto | cafeteria     | comer_cafeteria | 265 | 245 | 104 |  41
-objeto | universidad   | ping_pong       | 404 | 255 | 100 |  25
+objeto | universidad   | ping_pong       | 370 | 192 | 136 |  82
 
 # --- Salones de Clase ---
 objeto | salon_calculo | asistir_clase   | 256 | 226 | 144 |  72
