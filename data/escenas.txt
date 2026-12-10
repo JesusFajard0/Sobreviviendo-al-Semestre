@@ -136,7 +136,8 @@ rect_colision|cafeteria|105|158|97|55
 rect_colision|cafeteria|209|149|339|66
 rect_colision|cafeteria|550|156|90|48
 rect_colision|cafeteria|332|109|5|6
-rect_colision|cafeteria|265|245|110|39
+rect_colision|cafeteria|272|232|91|71
+rect_colision|cafeteria|279|251|81|55
 
 rect_salida|banos_wc|560|140|50|100
 rect_colision|banos_wc|100|95|440|20
