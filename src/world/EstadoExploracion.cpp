@@ -1629,7 +1629,7 @@ void EstadoExploracion::abrirMenuDestinos()
     const std::string idActual = escena_->id();
 
     // Horarios: lo que está cerrado ahora aparece bloqueado, y la discoteca
-    // solo aparece cuando abre (viernes de noche o de madrugada).
+    // la discoteca siempre se lista (abierta solo viernes de noche y madrugada).
     std::vector<Destino> visibles;
 
     for (Destino d : mapa_.destinos(idActual, partida_.faseSemestre()))
@@ -1641,8 +1641,10 @@ void EstadoExploracion::abrirMenuDestinos()
 
         if (d.esAnimacion)
         {
+            // La discoteca siempre aparece en la lista; solo se puede elegir
+            // cuando esta abierta (viernes de noche o madrugada, data/fases.txt).
             if (!abierto)
-                continue;
+                d.bloqueado = true;
         }
         else if (!d.esPadre && !abierto)
         {
@@ -2509,6 +2511,18 @@ void EstadoExploracion::draw(sf::RenderWindow& window)
             if (Puerta* puerta = escena_->puerta())
                 activo = puerta->avisoVisible();
         }
+        else if (r.actividad.rfind("npc:", 0) == 0)
+        {
+            const std::string nombreNpc = r.actividad.substr(4);
+            for (const std::unique_ptr<Npc>& npc : npcs_)
+            {
+                if (npc->nombre() == nombreNpc && npc->avisoVisible())
+                {
+                    activo = true;
+                    break;
+                }
+            }
+        }
         else
         {
             for (const std::unique_ptr<ObjetoActividad>& objeto : objetos_)
@@ -2527,7 +2541,10 @@ void EstadoExploracion::draw(sf::RenderWindow& window)
         if (!activo && !visibleEnEdicion)
             continue;
 
-        const bool sinCuadro = esSinCuadro(r.actividad);
+        // El NPC se resalta con el contorno de su PNG (en Npc::dibujar): aqui solo
+        // va la [E]; el cuadro amarillo se ve unicamente al editar con F3/F4.
+        const bool esResalteNpc = (r.actividad.rfind("npc:", 0) == 0);
+        const bool sinCuadro = esSinCuadro(r.actividad) || (esResalteNpc && !visibleEnEdicion);
 
         if (!sinCuadro)
         {
@@ -2790,6 +2807,30 @@ void EstadoExploracion::crearNpcs(const std::string& idEscena)
             npc->ponerImagen(*imagen);
 
         npcs_.push_back(std::move(npc));
+
+        // Resalte del NPC (borde amarillo + [E]). Si ya hay uno en data/resaltes.txt
+        // ("npc:<nombre>") se respeta; si no, se crea uno por defecto sobre el cuerpo.
+        const std::string claveResalte = "npc:" + d.nombre;
+        bool existe = false;
+        for (const Resalte& r : resaltes_)
+        {
+            if (r.escena == idEscena && r.actividad == claveResalte)
+            {
+                existe = true;
+                break;
+            }
+        }
+
+        if (!existe)
+        {
+            Resalte r;
+            r.escena = idEscena;
+            r.actividad = claveResalte;
+            r.area = crearRect(d.x, d.y, d.ancho, d.alto);
+            resaltes_.push_back(std::move(r));
+            offsetsEF4_.resize(resaltes_.size() - 1, sf::Vector2f(16.f, -14.f));
+            offsetsEF4_.push_back(sf::Vector2f(d.ancho * 0.5f, -14.f));
+        }
     }
 }
 
@@ -2946,4 +2987,3 @@ void EstadoExploracion::revisarFaseYRastros()
     if (!texto.empty())
         mostrarMensaje(texto + "\n\n(Presiona ENTER)");
 }
- 
