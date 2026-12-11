@@ -1,5 +1,5 @@
 # resalte | idEscena | idActividad | x | y | ancho | alto
- 
+
 # --- Apartamento ---
 resalte | apartamento   | cama            |  60 | 120 |  60 |  50 | e=88,64
 resalte | apartamento   | puerta          | 560 | 140 |  50 | 100 | e=626,118
@@ -10,7 +10,7 @@ resalte | apartamento   | estudiar_casa   | 248 | 162 |  45 |  42 | e=263,130
 resalte | apartamento   | computadora     |  70 | 246 |  34 |  29 | e=88,232
 resalte | apartamento   | ejercicio       | 306 | 312 |  49 |  32 | e=373,313
 resalte | apartamento   | leer_manual     | 486 | 263 |  54 |  37 | e=524,335
- 
+
 # --- Universidad ---
 resalte | universidad   | puerta          | 294 |  93 |  50 | 100 | e=322,121
 resalte | universidad   | ping_pong       | 373 | 201 | 130 |  50 | e=442,271
@@ -18,7 +18,7 @@ resalte | biblioteca    | puerta          | 295 | 109 |  50 | 100 | e=320,132
 resalte | biblioteca    | estudiar_biblio | 252 | 226 | 143 |  44 | e=324,329
 resalte | cafeteria     | puerta          | 560 | 140 |  50 | 100
 resalte | cafeteria     | comer_cafeteria | 286 | 245 |  50 |  26 | e=319,322
- 
+
 # --- Salones de Clase ---
 resalte | salon_calculo | puerta          | 560 | 140 |  50 | 100 | e=606,135
 resalte | salon_calculo | asistir_clase   | 269 | 227 | 114 |  36 | e=329,307
@@ -26,3 +26,13 @@ resalte | salon_fisica  | puerta          | 560 | 140 |  50 | 100
 resalte | salon_fisica  | asistir_clase   | 269 | 227 | 114 |  36 | e=329,307
 resalte | laboratorio   | puerta          | 560 | 140 |  50 | 100
 resalte | laboratorio   | asistir_clase   | 269 | 227 | 114 |  36 | e=329,307
+
+# --- NPCs (borde amarillo del PNG + [E]) ---
+# El nombre despues de "npc:" debe ser igual al de data/npcs.txt.
+resalte | apartamento   | npc:Daniel       | 170 | 215 | 24 | 36 | e=180,276
+resalte | universidad   | npc:Maria        | 160 | 180 | 24 | 36 | e=170,244
+resalte | salon_calculo | npc:Derwis       | 180 | 170 | 24 | 36 | e=192,231
+resalte | salon_fisica  | npc:Carlos Jaime | 180 | 170 | 24 | 36 | e=190,236
+resalte | laboratorio   | npc:Mujica       | 200 | 170 | 24 | 36 | e=213,234
+resalte | biblioteca    | npc:Patricia     |  90 | 170 | 24 | 36 | e=100,232
+resalte | cafeteria     | npc:Jesus        | 170 | 190 | 24 | 36 | e=182,252

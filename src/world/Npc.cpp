@@ -2,13 +2,57 @@
 
 #include <utility>
 
+#include <cmath>
+#include <memory>
+
 #include "core/CompatSFML.hpp"
 
 namespace
 {
     constexpr unsigned ESCALA_TEXTO = 2;
-    constexpr float    ALCANCE      = 14.f;   // cuanto crece el area de dialogo
+    constexpr float    ALCANCE      = 6.f;    // cuanto crece el area de dialogo (mas bajo = hay que estar mas cerca)
     constexpr float    ALTO_IMAGEN  = 56.f;   // alto del sprite en pantalla (el jugador mide casi lo mismo)
+
+    constexpr float    GROSOR_CONTORNO = 1.f;   // grosor del borde amarillo (en pixeles del juego)
+    const sf::Color    COLOR_CONTORNO(255, 230, 0);
+
+    // Shader que pinta la silueta del sprite en amarillo solido (conserva el alfa
+    // del PNG). Se crea una sola vez; si la tarjeta grafica no lo soporta devuelve
+    // nullptr y el contorno se hace tintando el sprite.
+    sf::Shader* shaderContorno()
+    {
+        static std::unique_ptr<sf::Shader> shader;
+        static bool intentado = false;
+
+        if (!intentado)
+        {
+            intentado = true;
+
+            if (sf::Shader::isAvailable())
+            {
+                const std::string fragmento =
+                    "uniform sampler2D texture;"
+                    "void main() {"
+                    "  vec4 p = texture2D(texture, gl_TexCoord[0].xy);"
+                    "  gl_FragColor = vec4(1.0, 0.9, 0.0, p.a);"
+                    "}";
+
+                auto nuevo = std::make_unique<sf::Shader>();
+#if SFML_VERSION_MAJOR >= 3
+                const bool ok = nuevo->loadFromMemory(fragmento, sf::Shader::Type::Fragment);
+#else
+                const bool ok = nuevo->loadFromMemory(fragmento, sf::Shader::Fragment);
+#endif
+                if (ok)
+                {
+                    nuevo->setUniform("texture", sf::Shader::CurrentTexture);
+                    shader = std::move(nuevo);
+                }
+            }
+        }
+
+        return shader.get();
+    }
 
     // Area donde se puede hablar: el cuerpo agrandado por todos lados.
     sf::FloatRect areaDeDialogo(const sf::FloatRect& cuerpo)
@@ -68,9 +112,46 @@ float Npc::yPies() const
 void Npc::dibujar(sf::RenderWindow& ventana, const sf::Font& fuente) const
 {
     if (sprite_)
+    {
+        // Contorno amarillo que sigue la silueta del PNG: se dibuja el sprite en
+        // amarillo desplazado en 8 direcciones y encima el sprite normal.
+        if (m_mostrarAviso)
+        {
+            sf::RenderStates estados;
+            sf::Shader* shader = shaderContorno();
+            if (shader != nullptr)
+                estados.shader = shader;
+
+            const float d  = GROSOR_CONTORNO;
+            const float di = d * 0.7071f;
+            const sf::Vector2f desfases[8] = {
+                {-d, 0.f}, {d, 0.f}, {0.f, -d}, {0.f, d},
+                {-di, -di}, {di, -di}, {-di, di}, {di, di}
+            };
+
+            for (const sf::Vector2f& desfase : desfases)
+            {
+                sf::Sprite contorno = *sprite_;
+                contorno.move(desfase);
+                if (shader == nullptr)
+                    contorno.setColor(COLOR_CONTORNO);   // sin shader: tinte
+                ventana.draw(contorno, estados);
+            }
+        }
+
         ventana.draw(*sprite_);
+    }
     else
-        ventana.draw(forma_);
+    {
+        // Sin imagen: el rectangulo provisional se bordea de amarillo.
+        sf::RectangleShape forma = forma_;
+        if (m_mostrarAviso)
+        {
+            forma.setOutlineColor(COLOR_CONTORNO);
+            forma.setOutlineThickness(2.f);
+        }
+        ventana.draw(forma);
+    }
 
     // Nombre centrado debajo del NPC (el aviso "[E]" va arriba).
     sf::Text texto = crearTexto(fuente, nombre_, 10 * ESCALA_TEXTO);
