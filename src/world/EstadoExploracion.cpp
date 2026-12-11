@@ -131,6 +131,21 @@ namespace
         }
     }
 
+    // Beneficio = verde (true), perjuicio = rojo (false).
+    // En Estrés bajar es bueno (delta < 0) y subir es malo (delta > 0).
+    // En las demás estadísticas (Energía, Salud mental, Dopamina, Dinero),
+    // subir es bueno (delta > 0) y bajar es malo (delta < 0).
+    bool esCambioBueno(Stat s, float delta)
+    {
+        if (delta == 0.f)
+            return true;
+
+        if (s == Stat::Estres)
+            return delta < 0.f;
+
+        return delta > 0.f;
+    }
+
     const char* nombreMateriaConTilde(Materia m)
     {
         switch (m)
@@ -709,6 +724,7 @@ void EstadoExploracion::cambiarEscena(const std::string& id)
     resalteActivo_ = -1;
     resalteRedimensionando_ = false;
     resalteMoviendoE_ = false;
+    avisoStats_.limpiar();
     personaje_.colocar(escena_->spawn());
 
     crearObjetos(id);
@@ -1206,47 +1222,61 @@ void EstadoExploracion::usarActividad(const std::string& idSolicitada)
     const DatosActividad* actividad = partida_.actividades.buscar(idActividad);
     const std::string nombre = (actividad != nullptr) ? actividad->nombre : idActividad;
 
-    std::string contenido = "== " + nombre + " ==\n\n";
-
+    // Armar la tarjeta no bloqueante sobre el personaje.
+    std::vector<AvisoEstadisticas::Linea> lineasAviso;
     for (int i = 0; i < static_cast<int>(Stat::Cantidad); ++i)
     {
         if (r.cambios[i] != 0.f)
         {
-            contenido += std::string(nombreVisible(static_cast<Stat>(i))) + ": " +
-                         conSigno(r.cambios[i]) + "\n";
+            const Stat st = static_cast<Stat>(i);
+            const float delta = r.cambios[i];
+            lineasAviso.push_back(AvisoEstadisticas::Linea{
+                nombreVisible(st),
+                conSigno(delta),
+                delta > 0.f,
+                esCambioBueno(st, delta),
+                true
+            });
         }
     }
 
     if (r.cambioConocimiento != 0.f)
-        contenido += "Conocimiento: " + conSigno(r.cambioConocimiento) + "\n";
+    {
+        lineasAviso.push_back(AvisoEstadisticas::Linea{
+            "Conocimiento",
+            conSigno(r.cambioConocimiento),
+            r.cambioConocimiento > 0.f,
+            r.cambioConocimiento > 0.f,
+            true
+        });
+    }
 
-    if (examen.has_value())
-        contenido += "Nota del examen: " + std::to_string(examen->nota) + " / " +
-                     std::to_string(Notas::NOTA_MAXIMA) + "\n";
-
-    // --- S2-3: contador de asistencias ---
     const bool fueAClase = (idActividad == "asistir_clase");
     if (fueAClase)
     {
         const Materia materia = partida_.materiaActiva();
         asistencia_.registrarAsistencia(materia);
-        contenido += "Asistencias en la materia: " +
-                     std::to_string(asistencia_.asistencias(materia)) + "\n";
+        lineasAviso.push_back(AvisoEstadisticas::Linea{
+            "Asistencias",
+            std::to_string(asistencia_.asistencias(materia)),
+            true,
+            true,
+            false
+        });
     }
 
     // --- S2-4: noches sin dormir ---
     if (idActividad == "dormir")   // ADAPTAR: id real de la actividad de dormir
         colapso_.marcarSueno();
 
+    std::string avisoExtraModal;
     if (r.evento == EventoTiempo::NuevoDia || r.evento == EventoTiempo::FinDeSemana)
     {
         finDeSemana_.cerrarDia();   // S2-5
         const ResultadoAmanecer noche = colapso_.alAmanecer(estadisticas_);
         if (!noche.durmio)
-            contenido += std::string("\n") + noche.mensaje + "\n";
+            avisoExtraModal = noche.mensaje;
     }
-
-    contenido += "\n(Presiona ENTER)";
 
     // Registro en consola (útil para depurar).
     std::cout << "[Actividad] " << idActividad << ':' << std::showpos;
@@ -1266,10 +1296,25 @@ void EstadoExploracion::usarActividad(const std::string& idSolicitada)
     if (r.evento == EventoTiempo::NuevoDia)
         std::cout << "[Tiempo] Nuevo dia.\n";
 
-    mostrarMensaje(contenido);
+    // La tarjeta aparece sobre el personaje sin pausar el juego; si hubo un
+    // evento adicional importante (como pasar la noche en vela) o un examen,
+    // también se muestra la caja modal con ENTER.
+    avisoStats_.mostrar(nombre, std::move(lineasAviso));
+
+    if (!avisoExtraModal.empty())
+    {
+        mostrarMensaje("== " + nombre + " ==\n\n" + avisoExtraModal + "\n\n(Presiona ENTER)");
+    }
+    else if (examen.has_value())
+    {
+        std::string contenidoExamen = "== " + nombre + " ==\n\n";
+        contenidoExamen += "Nota del examen: " + std::to_string(examen->nota) + " / " +
+                           std::to_string(Notas::NOTA_MAXIMA) + "\n\n(Presiona ENTER)";
+        mostrarMensaje(contenidoExamen);
+    }
 
     // S3-4: animaciones. Se apilan encima y, al terminar, se ve lo que haya
-    // debajo (la caja con los resultados o la pantalla de la nota).
+    // debajo.
     const sf::Texture* hojaPersonaje = recursos_.obtenerTextura("personaje");
 
     if (idActividad == "comer_casa" || idActividad == "comer_cafeteria")
@@ -1629,7 +1674,7 @@ void EstadoExploracion::abrirMenuDestinos()
     const std::string idActual = escena_->id();
 
     // Horarios: lo que está cerrado ahora aparece bloqueado, y la discoteca
-    // la discoteca siempre se lista (abierta solo viernes de noche y madrugada).
+    // solo aparece cuando abre (viernes de noche o de madrugada).
     std::vector<Destino> visibles;
 
     for (Destino d : mapa_.destinos(idActual, partida_.faseSemestre()))
@@ -1641,10 +1686,8 @@ void EstadoExploracion::abrirMenuDestinos()
 
         if (d.esAnimacion)
         {
-            // La discoteca siempre aparece en la lista; solo se puede elegir
-            // cuando esta abierta (viernes de noche o madrugada, data/fases.txt).
             if (!abierto)
-                d.bloqueado = true;
+                continue;
         }
         else if (!d.esPadre && !abierto)
         {
@@ -2361,6 +2404,7 @@ void EstadoExploracion::handleEvent(const sf::Event& event)
 void EstadoExploracion::update(float dt)
 {
     hud_.actualizar(dt, estadisticas_, tiempo_);
+    avisoStats_.actualizar(dt);
 
     if (alfaEscena_ < 255.f)
     {
@@ -2498,6 +2542,15 @@ void EstadoExploracion::draw(sf::RenderWindow& window)
             m->dibujar(window);
     }
 
+    if (personajeVisible_ && avisoStats_.visible())
+    {
+        const sf::Vector2f posPj = personaje_.posicion();
+        const float xCentro = posicionRect(pies).x + tamanoRect(pies).x * 0.5f;
+        const sf::Vector2f cabeza(xCentro, posPj.y);
+        const sf::Vector2f piesCentro(xCentro, yPiesPersonaje);
+        avisoStats_.dibujar(window, fuente(), cabeza, piesCentro);
+    }
+
     // Borde amarillo y [E] del resalte (controlados y editables con F4).
     for (std::size_t i = 0; i < resaltes_.size(); ++i)
     {
@@ -2510,18 +2563,6 @@ void EstadoExploracion::draw(sf::RenderWindow& window)
         {
             if (Puerta* puerta = escena_->puerta())
                 activo = puerta->avisoVisible();
-        }
-        else if (r.actividad.rfind("npc:", 0) == 0)
-        {
-            const std::string nombreNpc = r.actividad.substr(4);
-            for (const std::unique_ptr<Npc>& npc : npcs_)
-            {
-                if (npc->nombre() == nombreNpc && npc->avisoVisible())
-                {
-                    activo = true;
-                    break;
-                }
-            }
         }
         else
         {
@@ -2541,10 +2582,7 @@ void EstadoExploracion::draw(sf::RenderWindow& window)
         if (!activo && !visibleEnEdicion)
             continue;
 
-        // El NPC se resalta con el contorno de su PNG (en Npc::dibujar): aqui solo
-        // va la [E]; el cuadro amarillo se ve unicamente al editar con F3/F4.
-        const bool esResalteNpc = (r.actividad.rfind("npc:", 0) == 0);
-        const bool sinCuadro = esSinCuadro(r.actividad) || (esResalteNpc && !visibleEnEdicion);
+        const bool sinCuadro = esSinCuadro(r.actividad);
 
         if (!sinCuadro)
         {
@@ -2807,30 +2845,6 @@ void EstadoExploracion::crearNpcs(const std::string& idEscena)
             npc->ponerImagen(*imagen);
 
         npcs_.push_back(std::move(npc));
-
-        // Resalte del NPC (borde amarillo + [E]). Si ya hay uno en data/resaltes.txt
-        // ("npc:<nombre>") se respeta; si no, se crea uno por defecto sobre el cuerpo.
-        const std::string claveResalte = "npc:" + d.nombre;
-        bool existe = false;
-        for (const Resalte& r : resaltes_)
-        {
-            if (r.escena == idEscena && r.actividad == claveResalte)
-            {
-                existe = true;
-                break;
-            }
-        }
-
-        if (!existe)
-        {
-            Resalte r;
-            r.escena = idEscena;
-            r.actividad = claveResalte;
-            r.area = crearRect(d.x, d.y, d.ancho, d.alto);
-            resaltes_.push_back(std::move(r));
-            offsetsEF4_.resize(resaltes_.size() - 1, sf::Vector2f(16.f, -14.f));
-            offsetsEF4_.push_back(sf::Vector2f(d.ancho * 0.5f, -14.f));
-        }
     }
 }
 
