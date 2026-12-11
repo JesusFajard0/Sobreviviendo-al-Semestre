@@ -18,6 +18,7 @@
 #include "systems/FinDeSemana.hpp"
 #include "systems/Finales.hpp"
 #include "systems/Historial.hpp"
+#include "ui/AvisoEstadisticas.hpp"
 #include "ui/Hud.hpp"
 #include "world/AnimacionState.hpp"
 #include "world/DatosObjeto.hpp"
@@ -129,6 +130,9 @@ private:
     Personaje personaje_;
 
     Hud hud_;
+
+    // Aviso con los cambios de estadisticas (sobre el personaje, no bloquea).
+    AvisoEstadisticas avisoStats_;
 
     // F3: muestra colisiones y puerta encima del arte.
     bool verColisiones_ = false;
