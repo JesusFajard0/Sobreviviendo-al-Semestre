@@ -46,6 +46,9 @@
 #include "minigames/ArcadeDeBugs.hpp"
 #include "minigames/Frotar.hpp"
 #include "minigames/ZonaVerde.hpp"
+#include "minigames/PongRetro.hpp"
+#include "minigames/DuckHunt.hpp"
+#include "minigames/Juego2048.hpp"
 
 namespace
 {
@@ -324,6 +327,32 @@ EstadoExploracion::EstadoExploracion(StateStack* pila,
                             );
                         }
 
+                        if (id == "pc_prueba_1")
+                        {
+                            return std::make_unique<PongRetro>(
+                                pila,
+                                fuente(),
+                                std::move(alTerminar)
+                            );
+                        }
+
+                        if (id == "pc_prueba_2")
+                        {
+                            return std::make_unique<DuckHunt>(
+                                pila,
+                                fuente(),
+                                std::move(alTerminar)
+                            );
+                        }
+                        
+                        if (id == "pc_prueba_3")
+                        {
+                            return std::make_unique<Juego2048>(
+                                pila,
+                                fuente(),
+                                std::move(alTerminar)
+                            );
+                        }
                         // Los demas minijuegos mantienen
                         // su implementacion actual.
                         return std::make_unique<MinijuegoPrueba>(
@@ -929,7 +958,7 @@ void EstadoExploracion::usarActividad(const std::string& idSolicitada)
                 idMinijuego,
                 m_stack,
 
-                [this, idActividad](
+                [this, idActividad, idMinijuego](
                     const ResultadoMinijuego& resultado)
                 {
                     std::cout
@@ -1041,6 +1070,35 @@ void EstadoExploracion::usarActividad(const std::string& idSolicitada)
                                 mensaje += "(Presiona ENTER)";
 
                                 mostrarMensaje(mensaje);
+                            }
+                            else
+                            {
+                                mostrarMensaje(
+                                    "No se pudo registrar el intento.\n\n"
+                                    "(Presiona ENTER)"
+                                );
+                            }
+                        }
+                        else if (idActividad == "computadora" && (idMinijuego == "pc_prueba_1" || idMinijuego == "pc_prueba_2" || idMinijuego == "pc_prueba_3") && resultado.estado == EstadoMinijuego::Fallido)
+                        {
+                            const ResultadoActividad intento =
+                                partida_.actividades.ejecutarSinRecompensa(
+                                    idActividad,
+                                    partida_.estadisticas,
+                                    partida_.tiempo
+                                );
+
+                            if (intento.hecha())
+                            {
+                                mostrarMensaje(
+                                    std::string(idMinijuego == "pc_prueba_1" ?
+                                                "Derrota en Pong.\n\n" :
+                                                idMinijuego == "pc_prueba_2" ?
+                                                "Derrota en Duck Hunt.\n\n" :
+                                                "Derrota en 2048.\n\n") +
+                                    "El intento cuenta, sin beneficios.\n\n"
+                                    "(Presiona ENTER)"
+                                );
                             }
                             else
                             {
