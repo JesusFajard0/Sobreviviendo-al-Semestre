@@ -46,6 +46,7 @@
 #include "minigames/ArcadeDeBugs.hpp"
 #include "minigames/Frotar.hpp"
 #include "minigames/ZonaVerde.hpp"
+#include "minigames/PongRetro.hpp"
 
 namespace
 {
@@ -318,6 +319,15 @@ EstadoExploracion::EstadoExploracion(StateStack* pila,
                         if (id == "estudio_programacion")
                         {
                             return std::make_unique<ArcadeDeBugs>(
+                                pila,
+                                fuente(),
+                                std::move(alTerminar)
+                            );
+                        }
+
+                        if (id == "pc_prueba_1")
+                        {
+                            return std::make_unique<PongRetro>(
                                 pila,
                                 fuente(),
                                 std::move(alTerminar)
@@ -929,7 +939,7 @@ void EstadoExploracion::usarActividad(const std::string& idSolicitada)
                 idMinijuego,
                 m_stack,
 
-                [this, idActividad](
+                [this, idActividad, idMinijuego](
                     const ResultadoMinijuego& resultado)
                 {
                     std::cout
@@ -1041,6 +1051,31 @@ void EstadoExploracion::usarActividad(const std::string& idSolicitada)
                                 mensaje += "(Presiona ENTER)";
 
                                 mostrarMensaje(mensaje);
+                            }
+                            else
+                            {
+                                mostrarMensaje(
+                                    "No se pudo registrar el intento.\n\n"
+                                    "(Presiona ENTER)"
+                                );
+                            }
+                        }
+                        else if (idActividad == "computadora" && idMinijuego == "pc_prueba_1" && resultado.estado == EstadoMinijuego::Fallido)
+                        {
+                            const ResultadoActividad intento =
+                                partida_.actividades.ejecutarSinRecompensa(
+                                    idActividad,
+                                    partida_.estadisticas,
+                                    partida_.tiempo
+                                );
+
+                            if (intento.hecha())
+                            {
+                                mostrarMensaje(
+                                    "Derrota en Pong.\n\n"
+                                    "El intento cuenta, sin beneficios.\n\n"
+                                    "(Presiona ENTER)"
+                                );
                             }
                             else
                             {
