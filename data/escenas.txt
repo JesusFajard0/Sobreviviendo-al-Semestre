@@ -7,7 +7,7 @@ escena|salon_calculo|Salón de Cálculo|universidad|1|normal|-|180,200,230|320|2
 escena|salon_fisica|Salón de Física|universidad|2|normal|-|190,220,200|320|250
 escena|laboratorio|Laboratorio de Programación|universidad|3|normal|-|170,170,190|320|250
 escena|biblioteca|Biblioteca|universidad|1|normal|-|190,160,130|460|165
-escena|cafeteria|Cafetería|universidad|1|normal|-|230,190,140|320|250
+escena|cafeteria|Cafetería|universidad|1|normal|-|230,190,140|566|215
 escena|banos_wc|Baños / WC|apartamento|1|normal|-|175,195,205|320|250
 escena|pasillo_facultad|Pasillo de la Facultad|universidad|1|normal|-|165,170,180|320|250
 escena|sala_profesores|Sala de Profesores|universidad|2|normal|-|185,155,135|320|250
@@ -136,8 +136,12 @@ rect_colision|cafeteria|105|158|97|55
 rect_colision|cafeteria|209|149|339|66
 rect_colision|cafeteria|550|156|90|48
 rect_colision|cafeteria|332|109|5|6
-rect_colision|cafeteria|272|232|91|71
-rect_colision|cafeteria|279|251|81|55
+rect_colision|cafeteria|57|246|86|50
+rect_colision|cafeteria|86|294|28|12
+rect_colision|cafeteria|277|246|86|50
+rect_colision|cafeteria|306|294|28|12
+rect_colision|cafeteria|452|246|86|50
+rect_colision|cafeteria|481|294|28|12
 
 rect_salida|banos_wc|560|140|50|100
 rect_colision|banos_wc|100|95|440|20

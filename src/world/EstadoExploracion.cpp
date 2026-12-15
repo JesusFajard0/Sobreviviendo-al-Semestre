@@ -32,6 +32,7 @@
 #include "world/FinDeSemanaState.hpp"
 #include "systems/Guardado.hpp"
 #include "ui/MenuPausa.hpp"
+#include "ui/AvisoEstadisticas.hpp"
 #include "ui/PedirNombreState.hpp"
 #include "ui/RankingState.hpp"
 #include "systems/Ranking.hpp"
@@ -786,6 +787,7 @@ void EstadoExploracion::crearObjetos(const std::string& idEscena)
 
     std::optional<Materia> examenHoy = tiempo_.examenHoy();
     bool esMananaDeExamen = examenHoy.has_value() && (tiempo_.bloque() == Bloque::Manana);
+    std::optional<sf::FloatRect> areaClaseExamen;
 
     for (const DatosObjeto& d : datosObjetos_)
     {
@@ -793,6 +795,7 @@ void EstadoExploracion::crearObjetos(const std::string& idEscena)
             continue;
 
         // Si es la mañana del examen, ocultamos el botón de "asistir_clase" del salón correspondiente
+        // y conservamos su rectángulo para colocar ahí "presentar_examen".
         if (esMananaDeExamen && d.actividad == "asistir_clase")
         {
             bool esSalonCorrespondiente =
@@ -802,6 +805,7 @@ void EstadoExploracion::crearObjetos(const std::string& idEscena)
 
             if (esSalonCorrespondiente)
             {
+                areaClaseExamen = crearRect(d.x, d.y, d.ancho, d.alto);
                 continue; // Salta esta iteración para no dibujar el botón de clase
             }
         }
@@ -844,8 +848,11 @@ void EstadoExploracion::crearObjetos(const std::string& idEscena)
             const DatosActividad* actExamen = partida_.actividades.buscar("presentar_examen");
             if (actExamen != nullptr)
             {
+                const sf::FloatRect areaExamen =
+                    areaClaseExamen.value_or(crearRect(250.f, 90.f, 140.f, 50.f));
+
                 objetos_.push_back(std::make_unique<ObjetoActividad>(
-                    crearRect(250.f, 90.f, 140.f, 50.f),
+                    areaExamen,
                     "presentar_examen",
                     actExamen->nombre,
                     [this](const std::string& id) { usarActividad(id); }
@@ -2478,6 +2485,11 @@ void EstadoExploracion::update(float dt)
     // actividad y antes de que el fin de semana avance a la nueva semana.
     revisarColapso();
 
+    // Mientras corre la animación del colapso no se revisan los eventos de
+    // tiempo: cerrar la escena, el fin de semana, etc. esperan a que termine.
+    if (!personajeVisible_)
+        return;
+
     // Fin de semana, fin de semestre y escenas que cierran (los provoque una
     // actividad o una tecla de depuración).
     revisarEventosTiempo();
@@ -2487,9 +2499,6 @@ void EstadoExploracion::update(float dt)
         if (escena_ && noche != fondoNocturno_)
             aplicarFondo();
     }
-
-    if (!personajeVisible_)
-        return;
 
     // S3-3: cambio de fase (salones nuevos) y rastro de los salones.
     revisarFaseYRastros();
@@ -2626,7 +2635,10 @@ void EstadoExploracion::draw(sf::RenderWindow& window)
         {
             for (const std::unique_ptr<ObjetoActividad>& objeto : objetos_)
             {
-                if (objeto->idActividad() == r.actividad && objeto->avisoVisible())
+                // Con varios objetos de la misma actividad (p. ej. las mesas de la cafeteria)
+                // solo se ilumina el resalte que toca al objeto donde esta el jugador.
+                if (objeto->idActividad() == r.actividad && objeto->avisoVisible() &&
+                    interseca(objeto->area(), r.area))
                 {
                     activo = true;
                     break;

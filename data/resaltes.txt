@@ -17,7 +17,9 @@ resalte | universidad   | ping_pong       | 373 | 201 | 130 |  50 | e=442,271
 resalte | biblioteca    | puerta          | 295 | 109 |  50 | 100 | e=320,132
 resalte | biblioteca    | estudiar_biblio | 252 | 226 | 143 |  44 | e=324,329
 resalte | cafeteria     | puerta          | 560 | 140 |  50 | 100
+resalte | cafeteria     | comer_cafeteria |  66 | 245 |  50 |  26 | e=99,322
 resalte | cafeteria     | comer_cafeteria | 286 | 245 |  50 |  26 | e=319,322
+resalte | cafeteria     | comer_cafeteria | 461 | 245 |  50 |  26 | e=494,322
 
 # --- Salones de Clase ---
 resalte | salon_calculo | puerta          | 560 | 140 |  50 | 100 | e=606,135
@@ -26,6 +28,11 @@ resalte | salon_fisica  | puerta          | 560 | 140 |  50 | 100
 resalte | salon_fisica  | asistir_clase   | 269 | 227 | 114 |  36 | e=329,307
 resalte | laboratorio   | puerta          | 560 | 140 |  50 | 100
 resalte | laboratorio   | asistir_clase   | 269 | 227 | 114 |  36 | e=329,307
+
+# --- Examen (mismo lugar que asistir_clase; solo aparece el viernes de las semanas 3, 5 y 8) ---
+resalte | salon_calculo | presentar_examen | 269 | 227 | 114 |  36 | e=329,307
+resalte | salon_fisica  | presentar_examen | 269 | 227 | 114 |  36 | e=329,307
+resalte | laboratorio   | presentar_examen | 269 | 227 | 114 |  36 | e=329,307
 
 # --- NPCs (borde amarillo del PNG + [E]) ---
 # El nombre despues de "npc:" debe ser igual al de data/npcs.txt.
