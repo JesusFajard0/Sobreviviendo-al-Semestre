@@ -34,7 +34,6 @@ rect_colision|apartamento|587|126|41|14
 rect_colision|apartamento|594|145|20|15
 rect_colision|apartamento|607|161|33|12
 rect_colision|apartamento|626|177|14|24
-rect_colision|apartamento|174|221|17|23
 
 rect_salida|universidad|294|93|50|100
 rect_colision|universidad|0|305|131|55
@@ -129,6 +128,10 @@ rect_colision|biblioteca|129|152|155|29
 rect_colision|biblioteca|356|148|161|36
 rect_colision|biblioteca|135|168|153|19
 rect_colision|biblioteca|206|248|235|75
+rect_colision|biblioteca|26|179|51|25
+rect_colision|biblioteca|0|203|31|17
+rect_colision|biblioteca|70|185|20|16
+rect_colision|biblioteca|107|169|26|19
 
 rect_salida|cafeteria|560|140|50|100
 rect_colision|cafeteria|0|173|95|41
@@ -157,3 +160,4 @@ rect_colision|cancha_deportiva|80|100|480|18
 
 rect_salida|parada_bus|560|140|50|100
 rect_colision|parada_bus|90|100|460|18
+ 

@@ -5,17 +5,29 @@
 #include <functional>
 #include <optional>
 #include <string>
+#include <vector>
 
+#include "core/CompatSFML.hpp"
 #include "world/Interactuable.hpp"
 
-// NPC quieto. Es un Interactuable: al pulsar E avisa con el id de su
-// conversacion y quien lo creo decide que pasa (igual que Puerta y
-// ObjetoActividad). Mientras no haya arte se dibuja como un rectangulo.
 class Npc : public Interactuable
 {
 public:
-    // "cuerpo" es lo que se dibuja; el area donde se puede hablar con el es
-    // un poco mas grande, para no tener que pisarlo.
+    enum class EstadoPatrulla
+    {
+        Quieto,
+        Caminando,
+        DeFrente
+    };
+
+    enum class DireccionSprite
+    {
+        Frente,
+        Izquierda,
+        Espalda,
+        Derecha
+    };
+
     Npc(const sf::FloatRect& cuerpo,
         const std::string& nombre,
         const std::string& idDialogo,
@@ -27,21 +39,80 @@ public:
 
     const std::string& nombre() const { return nombre_; }
     const std::string& idDialogo() const { return idDialogo_; }
+    const sf::FloatRect& cuerpo() const { return cuerpo_; }
 
-    // S3-6: borde inferior del cuerpo (sus pies). Decide si el personaje
-    // pasa por delante o por detras del NPC.
     float yPies() const;
 
-    // Imagen del NPC (con fondo transparente). La textura debe seguir viva
-    // mientras exista el NPC (la guarda GestorRecursos). Sin imagen se sigue
-    // viendo el rectangulo provisional.
     void ponerImagen(const sf::Texture& textura);
+    void ponerAnimacionIdle(const sf::Texture& tira, int frames);
+    void ponerHojaDireccional(const sf::Texture& hoja, int filas = 4, int columnas = 4);
+
+    void configurarPatrulla(float xMin,
+                            float xMax,
+                            float velocidadPxPorSeg = 22.f,
+                            float segundosDeFrente = 2.8f,
+                            float distanciaTramo = 65.f);
+
+    void configurarMovimientoLibre(const sf::FloatRect& limitesEscena,
+                                   float velocidadPxPorSeg = 24.f,
+                                   float segundosPausa = 1.6f,
+                                   float distanciaTramo = 70.f);
+
+    void actualizar(float dt);
+    void actualizar(float dt,
+                    const std::vector<sf::RectangleShape>& obstaculos,
+                    const sf::FloatRect* cuerpoJugador = nullptr);
 
 private:
+    void mostrarFrame(int indice);
+    void mostrarFrameDireccional(DireccionSprite dir, int columna);
+    void actualizarPosicionVisual();
+    void aplicarEscalaYDireccion();
+    bool puedeOcupar(const sf::FloatRect& candidato,
+                     const std::vector<sf::RectangleShape>& obstaculos,
+                     const sf::FloatRect* cuerpoJugador) const;
+    void elegirNuevoRumboLibre();
+
     std::string nombre_;
     std::string idDialogo_;
     std::function<void(const std::string&)> alHablar_;
     sf::FloatRect cuerpo_;
     sf::RectangleShape forma_;
     std::optional<sf::Sprite> sprite_;
+
+    float escalaBase_ = 1.f;
+    bool  tieneTextura_ = false;
+
+    int   framesIdle_  = 1;
+    int   anchoFrame_  = 0;
+    int   altoFrame_   = 0;
+    int   pasoCiclo_   = 0;
+    float tiempoFrame_ = 0.f;
+
+    bool            usaHojaDireccional_ = false;
+    int             filasHoja_          = 4;
+    int             columnasHoja_       = 4;
+    DireccionSprite direccionSprite_    = DireccionSprite::Frente;
+    int             columnaAnim_        = 0;
+
+    EstadoPatrulla estadoPatrulla_   = EstadoPatrulla::Quieto;
+    float          patrullaXMin_     = 0.f;
+    float          patrullaXMax_     = 0.f;
+    float          velocidadPatrulla_ = 22.f;
+    float          duracionFrente_   = 2.8f;
+    float          distanciaTramo_   = 65.f;
+    float          recorridoTramo_   = 0.f;
+    float          tiempoFrente_     = 0.f;
+    int            direccionX_       = 1;
+
+    bool          movimientoLibre_    = false;
+    sf::FloatRect limitesMovimiento_  = crearRect(0.f, 0.f, 640.f, 360.f);
+    sf::Vector2f  vectorMovimiento_{0.f, 0.f};
+    float         velocidadLibre_     = 24.f;
+    float         duracionPausaLibre_ = 1.6f;
+    float         distanciaTramoLibre_= 70.f;
+    float         recorridoLibre_     = 0.f;
+    float         tiempoPausaLibre_   = 0.f;
+    bool          enPausaLibre_       = false;
+    unsigned int  semillaLibre_       = 1u;
 };

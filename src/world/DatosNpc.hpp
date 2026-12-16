@@ -13,4 +13,8 @@ struct DatosNpc
     float y;
     float ancho;
     float alto;
+
+    // Cuadros de la animacion de quieto (assets/npcs/<dialogo>_idle.png).
+    // Columna opcional de data/npcs.txt; si falta se usan 4.
+    int framesIdle = 4;
 };
