@@ -345,7 +345,7 @@ EstadoExploracion::EstadoExploracion(StateStack* pila,
                                 std::move(alTerminar)
                             );
                         }
-                        
+
                         if (id == "pc_prueba_3")
                         {
                             return std::make_unique<Juego2048>(
@@ -2471,6 +2471,18 @@ void EstadoExploracion::update(float dt)
     hud_.actualizar(dt, estadisticas_, tiempo_);
     avisoStats_.actualizar(dt);
 
+    if (escena_)
+    {
+        const sf::FloatRect hitboxJugador = personaje_.hitbox();
+        for (const std::unique_ptr<Npc>& npc : npcs_)   // animacion, patrulla y movimiento libre
+            npc->actualizar(dt, escena_->obstaculos(), &hitboxJugador);
+    }
+    else
+    {
+        for (const std::unique_ptr<Npc>& npc : npcs_)
+            npc->actualizar(dt);
+    }
+
     if (alfaEscena_ < 255.f)
     {
         alfaEscena_ = std::min(255.f, alfaEscena_ + dt * VELOCIDAD_TRANSICION_ESCENA);
@@ -2902,17 +2914,56 @@ void EstadoExploracion::crearNpcs(const std::string& idEscena)
             [this](const std::string& id) { hablarCon(id); }
         );
 
-        // Imagen opcional: assets/npcs/<id del dialogo>.png (p. ej. companero_piso.png).
-        // Sin archivo se queda el rectangulo provisional.
-        const std::string clave = "npc_" + d.dialogo;
-        const std::string ruta  = "assets/npcs/" + d.dialogo + ".png";
-        if (recursos_.obtenerTextura(clave) == nullptr && std::filesystem::exists(ruta))
+        // Hoja direccional opcional: assets/npcs/<dialogo>_sheet.png (4 filas x 4 columnas).
+        const std::string claveHoja = "npc_sheet_" + d.dialogo;
+        const std::string rutaHoja  = "assets/npcs/" + d.dialogo + "_sheet.png";
+        if (recursos_.obtenerTextura(claveHoja) == nullptr && std::filesystem::exists(rutaHoja))
         {
-            if (recursos_.cargarTextura(clave, ruta))
-                recursos_.obtenerTextura(clave)->setSmooth(true);   // se reduce mucho: sin dientes
+            if (recursos_.cargarTextura(claveHoja, rutaHoja))
+                recursos_.obtenerTextura(claveHoja)->setSmooth(true);
         }
-        if (const sf::Texture* imagen = recursos_.obtenerTextura(clave))
-            npc->ponerImagen(*imagen);
+
+        // Animacion de quieto (opcional): tira horizontal assets/npcs/<dialogo>_idle.png.
+        // Si no existe, imagen fija assets/npcs/<dialogo>.png; si tampoco, el rectangulo.
+        const std::string claveIdle = "npc_idle_" + d.dialogo;
+        const std::string rutaIdle  = "assets/npcs/" + d.dialogo + "_idle.png";
+        if (recursos_.obtenerTextura(claveIdle) == nullptr && std::filesystem::exists(rutaIdle))
+        {
+            if (recursos_.cargarTextura(claveIdle, rutaIdle))
+                recursos_.obtenerTextura(claveIdle)->setSmooth(true);
+        }
+
+        const sf::Texture* hoja = recursos_.obtenerTextura(claveHoja);
+        const sf::Texture* tira = recursos_.obtenerTextura(claveIdle);
+
+        if (hoja != nullptr)
+        {
+            npc->ponerHojaDireccional(*hoja, 4, 4);
+        }
+        else if (tira != nullptr)
+        {
+            npc->ponerAnimacionIdle(*tira, d.framesIdle);
+        }
+        else
+        {
+            const std::string clave = "npc_" + d.dialogo;
+            const std::string ruta  = "assets/npcs/" + d.dialogo + ".png";
+            if (recursos_.obtenerTextura(clave) == nullptr && std::filesystem::exists(ruta))
+            {
+                if (recursos_.cargarTextura(clave, ruta))
+                    recursos_.obtenerTextura(clave)->setSmooth(true);
+            }
+            if (const sf::Texture* imagen = recursos_.obtenerTextura(clave))
+                npc->ponerImagen(*imagen);
+        }
+
+        if (hoja != nullptr || (d.escena == "biblioteca" && d.dialogo == "bibliotecaria"))
+        {
+            if (escena_)
+                npc->configurarMovimientoLibre(escena_->limites(), 24.f, 1.5f, 70.f);
+            else
+                npc->configurarPatrulla(80.f, 240.f, 20.f, 2.8f, 65.f);
+        }
 
         npcs_.push_back(std::move(npc));
     }

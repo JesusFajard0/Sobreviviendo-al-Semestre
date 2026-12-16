@@ -7,7 +7,10 @@
 
 namespace
 {
-    constexpr int N_COLUMNAS = 8;   // npc | escena | nombre | dialogo | x | y | ancho | alto
+    // npc | escena | nombre | dialogo | x | y | ancho | alto [| framesIdle]
+    constexpr int COLUMNAS_MIN = 8;
+    constexpr int COLUMNAS_MAX = 9;
+    constexpr int FRAMES_MAX   = 32;
 
     std::string recortar(const std::string& s)
     {
@@ -50,6 +53,18 @@ namespace
         valor = static_cast<float>(v);
         return true;
     }
+
+    bool leerEntero(const std::string& texto, int& valor)
+    {
+        if (texto.empty())
+            return false;
+        char* fin = nullptr;
+        const long v = std::strtol(texto.c_str(), &fin, 10);
+        if (fin == texto.c_str() || *fin != '\0')
+            return false;
+        valor = static_cast<int>(v);
+        return true;
+    }
 }
 
 bool LectorNpcs::cargarArchivo(const std::string& ruta, std::vector<DatosNpc>& npcs)
@@ -75,10 +90,13 @@ bool LectorNpcs::cargarArchivo(const std::string& ruta, std::vector<DatosNpc>& n
 
         const std::vector<std::string> c = dividir(linea, '|');
 
-        if (static_cast<int>(c.size()) != N_COLUMNAS || c[0] != "npc")
+        const int columnas = static_cast<int>(c.size());
+
+        if (columnas < COLUMNAS_MIN || columnas > COLUMNAS_MAX || c[0] != "npc")
         {
             std::cerr << "[LectorNpcs] Linea " << numeroLinea
-                      << ": se esperaba 'npc | escena | nombre | dialogo | x | y | ancho | alto'\n";
+                      << ": se esperaba 'npc | escena | nombre | dialogo | x | y | ancho | alto"
+                      << " [| framesIdle]'\n";
             todoBien = false;
             continue;
         }
@@ -96,7 +114,15 @@ bool LectorNpcs::cargarArchivo(const std::string& ruta, std::vector<DatosNpc>& n
             leerFloat(c[7], d.alto) &&
             d.ancho > 0.f && d.alto > 0.f;
 
-        if (!bien)
+        // Columna opcional: cuadros de la animacion de quieto.
+        bool framesBien = true;
+        if (columnas == COLUMNAS_MAX)
+        {
+            framesBien = leerEntero(c[8], d.framesIdle) &&
+                         d.framesIdle >= 1 && d.framesIdle <= FRAMES_MAX;
+        }
+
+        if (!bien || !framesBien)
         {
             std::cerr << "[LectorNpcs] Linea " << numeroLinea << ": valores invalidos\n";
             todoBien = false;
