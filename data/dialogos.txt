@@ -12,6 +12,9 @@ dialogo | estudiante_patio | Maria | Bueno ya vi mi nota del parcial, ni modo a 
 dialogo | bibliotecaria | Patricia | Shhh... aquí se viene a estudiar, no a conversar.
 dialogo | bibliotecaria | Patricia | Estudiar en la biblioteca rinde más que en casa, pero cansa.
 
+dialogo | estudiante_biblioteca | Luis | A ver, un quiz rápido: si es jueves en la madrugada y tienes el parcial el viernes y cero de energía, ¿qué haces primero?
+dialogo | estudiante_biblioteca | Luis | Claro, pues eso: dormir o recuperar energía antes de quemarte. Si llegas frito, ni las fórmulas te ayudan y hasta puedes colapsarte.
+
 dialogo | cafetero | Jesus | ¡Bienvenido a la cafetería! Aquí se come barato.
 dialogo | cafetero | Jesus | Con el estómago vacío no se aprende nada, aprovecha.
 
@@ -27,3 +30,16 @@ dialogo | profesor_programacion | Mujica | Aunque siempre está la opción de pa
 
 dialogo | companero_piso | Daniel | Epale. Si no lavas los platos, yo tampoco los lavo.
 dialogo | companero_piso | Daniel | Mira el manual del apartamento, trae los límites de cada actividad.
+
+dialogo | fajardo_calculo | Fajardo | Epale pana, si vas a estudiar Cálculo prepara los reflejos para Mata la Integral.
+dialogo | fajardo_calculo | Fajardo | Si te equivocas mucho o te quedas sin tiempo pierdes el bloque y no sumas conocimiento, así que dale con mente fría.
+
+dialogo | fajardo_fisica | Fajardo | Aquí en Física lo pesado es el minijuego de Proyectil.
+dialogo | fajardo_fisica | Fajardo | Calcula bien el ángulo y no dispares a lo loco, que cada estudio fallido es un bloque menos antes del parcial.
+
+dialogo | fajardo_programacion | Fajardo | En Programación te va a tocar el Arcade de Bugs si te pones a estudiar.
+dialogo | fajardo_programacion | Fajardo | Concéntrate en cazar los errores rápido, y si ves que ya estás muy quemado mejor descansa antes de la semana 8.
+
+dialogo | alumno_cartas | Javier | ¿Quieres ver un truco de magia? Escoge una carta mentalmente... no te preocupes, no es trampa, es pura práctica.
+dialogo | alumno_cartas | Javier | La clave de un buen truco con cartas es la distracción y tener las manos limpias, igual que cuando intentas salvar el semestre sin que se te caigan las materias.
+dialogo | alumno_cartas | Javier | Si algún día ves que tu promedio desaparece como por arte de magia... mejor ponte a estudiar antes del parcial.
