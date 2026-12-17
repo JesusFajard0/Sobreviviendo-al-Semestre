@@ -14,7 +14,7 @@
 namespace
 {
     constexpr unsigned ESCALA_TEXTO     = 2;
-    constexpr float    ALCANCE          = 6.f;
+    constexpr float    ALCANCE          = 80.f;
     constexpr float    ALTO_IMAGEN      = 76.f;
     constexpr float    ALTO_IMAGEN_HOJA = 66.f;
     constexpr float    DURACION_FRAME   = 0.35f;
@@ -219,9 +219,15 @@ void Npc::ponerHojaDireccional(const sf::Texture& hoja, int filas, int columnas)
 
     sprite_->setOrigin(sf::Vector2f(static_cast<float>(anchoFrame_) / 2.f,
                                     static_cast<float>(altoFrame_)));
-    sprite_->setScale(sf::Vector2f(escalaBase_, escalaBase_));
+    aplicarEscalaYDireccion();
     actualizarPosicionVisual();
     mostrarFrameDireccional(DireccionSprite::Frente, COL_REPOSO);
+}
+
+void Npc::ponerEscalaExtra(float factor)
+{
+    escalaExtra_ = std::max(0.25f, factor);
+    aplicarEscalaYDireccion();
 }
 
 void Npc::configurarPatrulla(float xMin,
@@ -336,16 +342,18 @@ void Npc::aplicarEscalaYDireccion()
     if (!sprite_ || !tieneTextura_)
         return;
 
+    const float escalaTotal = escalaBase_ * escalaExtra_;
+
     if (usaHojaDireccional_)
     {
-        sprite_->setScale(sf::Vector2f(escalaBase_, escalaBase_));
+        sprite_->setScale(sf::Vector2f(escalaTotal, escalaTotal));
         return;
     }
 
     const float signoX = (estadoPatrulla_ == EstadoPatrulla::Caminando && direccionX_ < 0)
-                             ? -escalaBase_
-                             : escalaBase_;
-    sprite_->setScale(sf::Vector2f(signoX, escalaBase_));
+                             ? -escalaTotal
+                             : escalaTotal;
+    sprite_->setScale(sf::Vector2f(signoX, escalaTotal));
 }
 
 void Npc::actualizarPosicionVisual()
@@ -747,5 +755,3 @@ void Npc::dibujar(sf::RenderWindow& ventana, const sf::Font& fuente) const
 
     Interactuable::dibujar(ventana, fuente);
 }
- 
- 

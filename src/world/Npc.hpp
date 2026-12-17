@@ -46,6 +46,7 @@ public:
     void ponerImagen(const sf::Texture& textura);
     void ponerAnimacionIdle(const sf::Texture& tira, int frames);
     void ponerHojaDireccional(const sf::Texture& hoja, int filas = 4, int columnas = 4);
+    void ponerEscalaExtra(float factor);
 
     void configurarPatrulla(float xMin,
                             float xMax,
@@ -80,7 +81,8 @@ private:
     sf::RectangleShape forma_;
     std::optional<sf::Sprite> sprite_;
 
-    float escalaBase_ = 1.f;
+    float escalaBase_  = 1.f;
+    float escalaExtra_ = 1.f;
     bool  tieneTextura_ = false;
 
     int   framesIdle_  = 1;
@@ -116,3 +118,6 @@ private:
     bool          enPausaLibre_       = false;
     unsigned int  semillaLibre_       = 1u;
 };
+ 
+
+ 

@@ -2957,6 +2957,13 @@ void EstadoExploracion::crearNpcs(const std::string& idEscena)
                 npc->ponerImagen(*imagen);
         }
 
+        if (d.dialogo == "bibliotecaria")
+            npc->ponerEscalaExtra(1.25f);
+        else if (d.dialogo == "estudiante_biblioteca")
+            npc->ponerEscalaExtra(1.35f);
+        else if (d.dialogo == "alumno_cartas")
+            npc->ponerEscalaExtra(0.82f);
+
         if (hoja != nullptr || (d.escena == "biblioteca" && d.dialogo == "bibliotecaria"))
         {
             if (escena_)

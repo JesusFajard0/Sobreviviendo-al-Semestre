@@ -1,9 +1,12 @@
-npc | apartamento   | Daniel       | companero_piso        | 145 | 220 | 24 | 36
-npc | universidad   | Maria        | estudiante_patio      | 220 | 220 | 24 | 36
-npc | biblioteca    | Patricia     | bibliotecaria         | 155 | 205 | 24 | 36 | 8
-npc | cafeteria     | Jesus        | cafetero              | 170 | 190 | 24 | 36 | 8
-npc | salon_calculo | Derwis       | profesor_calculo      | 180 | 170 | 24 | 36 | 8
-npc | salon_fisica  | Carlos Jaime | profesor_fisica       | 180 | 170 | 24 | 36 | 8
-npc | laboratorio   | Mujica       | profesor_programacion | 200 | 170 | 24 | 36 | 8
- 
- 
+npc | apartamento   | Daniel        | companero_piso        | 145 | 220 | 24 | 36
+npc | universidad   | Maria         | estudiante_patio      | 220 | 220 | 24 | 36
+npc | universidad   | Javier        | alumno_cartas         | 545 | 265 | 24 | 36 | 8
+npc | biblioteca    | Patricia      | bibliotecaria         | 155 | 205 | 24 | 36 
+npc | biblioteca    | Luis          | estudiante_biblioteca | 485 | 175 | 56 | 64 | 8
+npc | cafeteria     | Jesus         | cafetero              | 170 | 190 | 24 | 36 | 8
+npc | salon_calculo | Derwis        | profesor_calculo      | 180 | 170 | 24 | 36 | 8
+npc | salon_calculo | Fajardo       | fajardo_calculo       | 450 | 210 | 24 | 36 | 8
+npc | salon_fisica  | Carlos Jaime  | profesor_fisica       | 180 | 170 | 24 | 36 | 8
+npc | salon_fisica  | Fajardo       | fajardo_fisica        | 450 | 210 | 24 | 36 | 8
+npc | laboratorio   | Mujica        | profesor_programacion | 200 | 170 | 24 | 36 | 8
+npc | laboratorio   | Fajardo       | fajardo_programacion  | 450 | 210 | 24 | 36 | 8
