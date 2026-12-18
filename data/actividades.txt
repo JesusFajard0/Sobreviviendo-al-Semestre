@@ -19,7 +19,7 @@
 dormir          | Dormir               | noche,madrugada | * | 2 |  60 |  0 |  12 | -32 |   5 |   0 | 1
 siesta          | Siesta               | manana,tarde   | * | 1 |  20 |  0 |   5 | -10 |   3 |   0 | 1
 ducharse        | Ducharse             | *              | * | 0 |   2 |  0 |   3 |  -3 |   2 |   0 | 2
-lavar_platos    | Lavar platos         | *              | * | 0 |  -8 |  0 |   0 |   3 |  -3 |   0 | 1
+lavar_platos    | Lavar platos         | *              | * | 0 |  -8 |  0 |   0 |   3 |  -3 |   5 | 1
 comer_casa      | Comer en casa        | *              | * | 0 |   6 |  0 |   1 |  -1 |   2 |   0 | 3
 estudiar_casa   | Estudiar en casa     | *              | * | 1 | -20 |  3 |  -6 |  15 |  -5 |   0 | 3
 ejercicio       | Hacer ejercicio      | *              | * | 0 | -25 |  0 |  10 | -10 |  10 |   0 | 1

@@ -1439,6 +1439,7 @@ void EstadoExploracion::usarActividad(const std::string& idSolicitada)
 
     if (idActividad == "ping_pong")
     {
+        recursos_.reproducirSonido("ping_pong");
         m_stack->pushState(std::make_unique<AnimacionState>(
             m_stack, fuente(), hojaPersonaje, TipoAnimacion::PingPong, "",
             cargarImagenesAnimacion(recursos_, "pingpong")));

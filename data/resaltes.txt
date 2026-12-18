@@ -30,9 +30,9 @@ resalte | laboratorio   | puerta          | 560 | 140 |  50 | 100
 resalte | laboratorio   | asistir_clase   | 269 | 227 | 114 |  36 | e=329,307
 
 # --- Examen (mismo lugar que asistir_clase; solo aparece el viernes de las semanas 3, 5 y 8) ---
-resalte | salon_calculo | presentar_examen | 269 | 227 | 114 |  36 | e=329,307
-resalte | salon_fisica  | presentar_examen | 269 | 227 | 114 |  36 | e=329,307
-resalte | laboratorio   | presentar_examen | 269 | 227 | 114 |  36 | e=329,307
+resalte | salon_calculo | presentar_examen | 269 | 240 | 114 |  36 | e=329,307
+resalte | salon_fisica  | presentar_examen | 269 | 240 | 114 |  36 | e=329,307
+resalte | laboratorio   | presentar_examen | 269 | 240 | 114 |  36 | e=329,307
 
 # --- NPCs (borde amarillo del PNG + [E]) ---
 # El nombre despues de "npc:" debe ser igual al de data/npcs.txt.

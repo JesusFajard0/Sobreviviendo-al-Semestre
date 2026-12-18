@@ -27,6 +27,6 @@ objeto | cafeteria     | comer_cafeteria | 434 | 207 | 120 | 104
 objeto | universidad   | ping_pong       | 370 | 192 | 136 |  82
 
 # --- Salones de Clase ---
-objeto | salon_calculo | asistir_clase   | 256 | 226 | 144 |  72
-objeto | salon_fisica  | asistir_clase   | 256 | 226 | 144 |  72
-objeto | laboratorio   | asistir_clase   | 256 | 226 | 144 |  72
+objeto | salon_calculo | asistir_clase   | 256 | 240 | 140 |  72
+objeto | salon_fisica  | asistir_clase   | 256 | 240 | 140 |  72
+objeto | laboratorio   | asistir_clase   | 256 | 240 | 140 |  72
