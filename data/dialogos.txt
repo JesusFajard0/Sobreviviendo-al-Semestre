@@ -29,6 +29,7 @@ dialogo | profesor_programacion | Mujica | El examen final es en la semana 8.
 dialogo | profesor_programacion | Mujica | Aunque siempre está la opción de pasar la materia por combate contra mí.
 
 dialogo | companero_piso | Daniel | Epale. Si no lavas los platos, yo tampoco los lavo.
+dialogo | companero_piso | Daniel | Hagamos un trato: lavas los platos y yo te paso 5 de lo que me mandan. Pero uno al día, tampoco abuses.
 dialogo | companero_piso | Daniel | Mira el manual del apartamento, trae los límites de cada actividad.
 
 dialogo | fajardo_calculo | Fajardo | Epale pana, si vas a estudiar Cálculo prepara los reflejos para Mata la Integral.
