@@ -89,15 +89,6 @@ namespace
     {
         return actividad == "cama" || actividad == "puerta" || actividad == "ducharse";
     }
-
-    bool escenaOcultaEnMenu(const std::string& idEscena)
-    {
-        return idEscena == "banos_wc" ||
-               idEscena == "parada_bus" ||
-               idEscena == "pasillo_facultad" ||
-               idEscena == "sala_profesores" ||
-               idEscena == "cancha_deportiva";
-    }
 }
 
 namespace
@@ -1745,9 +1736,6 @@ void EstadoExploracion::abrirMenuDestinos()
 
     for (Destino d : mapa_.destinos(idActual, partida_.faseSemestre()))
     {
-        if (escenaOcultaEnMenu(d.id))
-            continue;
-
         const bool abierto = partida_.fases.escenaPermitida(d.id);
 
         if (d.esAnimacion)

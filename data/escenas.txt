@@ -8,11 +8,6 @@ escena|salon_fisica|Salón de Física|universidad|2|normal|-|190,220,200|320|250
 escena|laboratorio|Laboratorio de Programación|universidad|3|normal|-|170,170,190|320|250
 escena|biblioteca|Biblioteca|universidad|1|normal|-|190,160,130|273|170
 escena|cafeteria|Cafetería|universidad|1|normal|-|230,190,140|566|215
-escena|banos_wc|Baños / WC|apartamento|1|normal|-|175,195,205|320|250
-escena|pasillo_facultad|Pasillo de la Facultad|universidad|1|normal|-|165,170,180|320|250
-escena|sala_profesores|Sala de Profesores|universidad|2|normal|-|185,155,135|320|250
-escena|cancha_deportiva|Cancha Deportiva|universidad|1|normal|-|110,165,115|320|250
-escena|parada_bus|Parada de Autobús|apartamento|1|normal|-|150,165,180|320|250
 
 # rectángulos: tipo | idEscena | x | y | ancho | alto
 
@@ -146,19 +141,3 @@ rect_colision|cafeteria|277|246|86|50
 rect_colision|cafeteria|306|294|28|12
 rect_colision|cafeteria|452|246|86|50
 rect_colision|cafeteria|481|294|28|12
-
-rect_salida|banos_wc|560|140|50|100
-rect_colision|banos_wc|100|95|440|20
-
-rect_salida|pasillo_facultad|560|140|50|100
-rect_colision|pasillo_facultad|90|95|460|20
-
-rect_salida|sala_profesores|560|140|50|100
-rect_colision|sala_profesores|100|95|440|20
-
-rect_salida|cancha_deportiva|560|140|50|100
-rect_colision|cancha_deportiva|80|100|480|18
-
-rect_salida|parada_bus|560|140|50|100
-rect_colision|parada_bus|90|100|460|18
- 
