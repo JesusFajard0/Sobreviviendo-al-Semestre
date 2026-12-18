@@ -12,6 +12,7 @@
 
 #include "core/GestorRecursos.hpp"
 #include "core/Partida.hpp"
+#include "core/ModoAdmin.hpp"
 #include "core/State.hpp"
 #include "systems/Estadisticas.hpp"
 #include "systems/Tiempo.hpp"
@@ -116,7 +117,8 @@ private:
 
     const sf::Font& fuente() const;
 
-    // TEMPORAL (S1-7): borrar antes del Pull Request.
+    ModoAdmin admin_;
+    void cerrarEditores();
     void teclaDepuracion(sf::Keyboard::Key tecla, bool fino);
 
     GestorRecursos& recursos_;
