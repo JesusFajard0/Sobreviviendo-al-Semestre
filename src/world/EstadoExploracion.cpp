@@ -2109,6 +2109,14 @@ void EstadoExploracion::handleEvent(const sf::Event& event)
         return;
     }
 
+    // Los mensajes de la historia conservan prioridad sobre el acceso.
+    if (admin_.procesar(event))
+    {
+        if (!admin_.activo() || admin_.modal())
+            cerrarEditores();
+        return;
+    }
+
     // Clic: botón del HUD y herramientas de F3 (colisiones, zonas y muebles) / F4 (resaltes y E).
     if (const auto* raton = event.getIf<sf::Event::MouseButtonPressed>())
     {
@@ -2439,74 +2447,77 @@ void EstadoExploracion::handleEvent(const sf::Event& event)
         return;
     }
 
-    teclaDepuracion(tecla->code, tecla->shift);   // TEMPORAL (S1-7)
-
-    if (tecla->code == sf::Keyboard::Key::F3)
+    if (admin_.activo())
     {
-        verColisiones_ = !verColisiones_;
+        teclaDepuracion(tecla->code, tecla->shift);
 
-        if (verColisiones_)
+        if (tecla->code == sf::Keyboard::Key::F3)
         {
-            verResaltes_ = false;
+            verColisiones_ = !verColisiones_;
+
+            if (verColisiones_)
+            {
+                verResaltes_ = false;
+                resalteActivo_ = -1;
+                resalteRedimensionando_ = false;
+                resalteMoviendoE_ = false;
+                std::cout << "[colisiones] Arrastra con clic izquierdo para dibujar; "
+                             "Retroceso borra la ultima.\n";
+            }
+            return;
+        }
+
+        if (tecla->code == sf::Keyboard::Key::F4)
+        {
+            verResaltes_ = !verResaltes_;
             resalteActivo_ = -1;
             resalteRedimensionando_ = false;
             resalteMoviendoE_ = false;
-            std::cout << "[colisiones] Arrastra con clic izquierdo para dibujar; "
-                         "Retroceso borra la ultima.\n";
-        }
-        return;
-    }
 
-    if (tecla->code == sf::Keyboard::Key::F4)
-    {
-        verResaltes_ = !verResaltes_;
-        resalteActivo_ = -1;
-        resalteRedimensionando_ = false;
-        resalteMoviendoE_ = false;
-
-        if (verResaltes_)
-        {
-            verColisiones_ = false;
-            arrastrando_ = false;
-            zonaActiva_ = nullptr;
-            zonaRedimensionando_ = false;
-            muebleActivo_ = nullptr;
-            muebleAjustandoBase_ = false;
-            std::cout << "[resaltes] Modo F4 activo: clic izq mueve cuadro, clic der redimensiona cuadro, "
-                         "Shift+clic izq mueve solo la [E].\n";
-        }
-        else
-        {
-            std::cout << "[resaltes] Modo F4 desactivado.\n";
-        }
-        return;
-    }
-
-    if (tecla->code == sf::Keyboard::Key::Backspace && verColisiones_ && colisionesNuevas_ > 0 && escena_)
-    {
-        escena_->quitarUltimaColision();
-        --colisionesNuevas_;
-        std::cout << "[colisiones] Ultima borrada: quita tambien su linea "
-                     "rect_colision de arriba.\n";
-        return;
-    }
-
-    if (verColisiones_ && escena_)
-    {
-        if (tecla->code == sf::Keyboard::Key::P)
-        {
-            imprimirTodasLasZonas();
+            if (verResaltes_)
+            {
+                verColisiones_ = false;
+                arrastrando_ = false;
+                zonaActiva_ = nullptr;
+                zonaRedimensionando_ = false;
+                muebleActivo_ = nullptr;
+                muebleAjustandoBase_ = false;
+                std::cout << "[resaltes] Modo F4 activo: clic izq mueve cuadro, clic der redimensiona cuadro, "
+                             "Shift+clic izq mueve solo la [E].\n";
+            }
+            else
+            {
+                std::cout << "[resaltes] Modo F4 desactivado.\n";
+            }
             return;
         }
 
-        if (tecla->code == sf::Keyboard::Key::L)
+        if (tecla->code == sf::Keyboard::Key::Backspace && verColisiones_ && colisionesNuevas_ > 0 && escena_)
         {
-            const sf::Vector2f pos = personaje_.posicion();
-
-            std::cout << "[spawn] " << escena_->id()
-                      << ": las dos ultimas columnas de su linea 'escena' son "
-                      << entero(pos.x) << '|' << entero(pos.y) << std::endl;
+            escena_->quitarUltimaColision();
+            --colisionesNuevas_;
+            std::cout << "[colisiones] Ultima borrada: quita tambien su linea "
+                         "rect_colision de arriba.\n";
             return;
+        }
+
+        if (verColisiones_ && escena_)
+        {
+            if (tecla->code == sf::Keyboard::Key::P)
+            {
+                imprimirTodasLasZonas();
+                return;
+            }
+
+            if (tecla->code == sf::Keyboard::Key::L)
+            {
+                const sf::Vector2f pos = personaje_.posicion();
+
+                std::cout << "[spawn] " << escena_->id()
+                          << ": las dos ultimas columnas de su linea 'escena' son "
+                          << entero(pos.x) << '|' << entero(pos.y) << std::endl;
+                return;
+            }
         }
     }
 
@@ -2570,6 +2581,10 @@ void EstadoExploracion::handleEvent(const sf::Event& event)
 
 void EstadoExploracion::update(float dt)
 {
+    // El movimiento consulta el teclado directamente, fuera de handleEvent.
+    if (admin_.modal())
+        return;
+
     if (esperandoFinAnimacionStats_)
     {
         esperandoFinAnimacionStats_ = false;
@@ -2668,7 +2683,9 @@ void EstadoExploracion::update(float dt)
     using Tecla = sf::Keyboard::Key;
     sf::Vector2f direccion(0.f, 0.f);
 
-    if (sf::Keyboard::isKeyPressed(Tecla::A) ||
+    if ((sf::Keyboard::isKeyPressed(Tecla::A) &&
+         !sf::Keyboard::isKeyPressed(Tecla::LControl) &&
+         !sf::Keyboard::isKeyPressed(Tecla::RControl)) ||
         sf::Keyboard::isKeyPressed(Tecla::Left))
         direccion.x -= 1.f;
 
@@ -2884,6 +2901,7 @@ void EstadoExploracion::draw(sf::RenderWindow& window)
         ambiente_->dibujar(window);
 
     hud_.dibujar(window);
+    admin_.dibujar(window, fuente());
 
     // La caja de texto va por encima de todo (también del HUD), con un velo
     // oscuro detrás para que se lea bien.
@@ -2912,7 +2930,21 @@ void EstadoExploracion::draw(sf::RenderWindow& window)
     }
 }
 
-// TEMPORAL (S1-7): teclas de depuración. Borrar antes del Pull Request.
+// Cancela tambien los arrastres en curso aunque no llegue MouseButtonReleased.
+void EstadoExploracion::cerrarEditores()
+{
+    verColisiones_ = false;
+    verResaltes_ = false;
+    arrastrando_ = false;
+    zonaActiva_ = nullptr;
+    zonaRedimensionando_ = false;
+    muebleActivo_ = nullptr;
+    muebleAjustandoBase_ = false;
+    resalteActivo_ = -1;
+    resalteRedimensionando_ = false;
+    resalteMoviendoE_ = false;
+}
+
 void EstadoExploracion::teclaDepuracion(sf::Keyboard::Key tecla, bool fino)
 {
     using Tecla = sf::Keyboard::Key;
