@@ -3,8 +3,10 @@
 #include <SFML/Graphics.hpp>
 
 #include <array>
+#include <functional>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -55,6 +57,9 @@ private:
     float alfaEscena_  = 255.f;
     float alfaMensaje_ = 0.f;
     bool fondoNocturno_ = false;
+    std::optional<std::string> destinoBusAlCerrar_;
+    std::optional<std::string> destinoBusPendiente_;
+    float esperaCierreEscena_ = 0.f;
     void cambiarEscena(const std::string& id);
     void aplicarFondo();
     void abrirMenuDestinos();
@@ -93,6 +98,10 @@ private:
     // Caja de texto modal: pausa el juego hasta que se pulse ENTER o E.
     // Se coloca encima del personaje sin salirse de la pantalla.
     void mostrarMensaje(const std::string& texto);
+
+    // Animaciones aplazadas hasta que se cierre el aviso/modal con ENTER.
+    void encolarOEjecutarAnimacion(std::function<void()> lanzar, bool aplazar);
+    void consumirAnimacionesPendientes();
 
     // Fin de semana y fin de semestre: se revisan en cada cuadro, sin importar
     // si los provocó una actividad o una tecla de depuración.
@@ -133,6 +142,15 @@ private:
 
     // Aviso con los cambios de estadisticas (sobre el personaje, no bloquea).
     AvisoEstadisticas avisoStats_;
+
+    // Aviso aplazado hasta que termine la animacion de la actividad.
+    bool esperandoFinAnimacionStats_ = false;
+    std::string nombreAvisoPendiente_;
+    std::vector<AvisoEstadisticas::Linea> lineasAvisoPendientes_;
+    bool fijarAvisoPendiente_ = false;
+
+    // Cola de animaciones aplazadas hasta confirmar el aviso de estadisticas.
+    std::vector<std::function<void()>> animacionesPendientes_;
 
     // F3: muestra colisiones y puerta encima del arte.
     bool verColisiones_ = false;

@@ -1,5 +1,5 @@
 npc | apartamento   | Daniel        | companero_piso        | 145 | 220 | 24 | 36
-npc | universidad   | Maria         | estudiante_patio      | 220 | 220 | 24 | 36
+npc | universidad   | Ari           | estudiante_patio      | 220 | 220 | 24 | 36
 npc | universidad   | Javier        | alumno_cartas         | 545 | 265 | 24 | 36 | 8
 npc | biblioteca    | Patricia      | bibliotecaria         | 155 | 205 | 24 | 36 
 npc | biblioteca    | Luis          | estudiante_biblioteca | 485 | 175 | 56 | 64 | 8

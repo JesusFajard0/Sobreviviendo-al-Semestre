@@ -61,11 +61,12 @@ namespace
     }
 }
 
-void AvisoEstadisticas::mostrar(const std::string& titulo, std::vector<Linea> lineas)
+void AvisoEstadisticas::mostrar(const std::string& titulo, std::vector<Linea> lineas, bool fijado)
 {
     titulo_  = titulo;
     lineas_  = std::move(lineas);
     tiempo_  = 0.f;
+    fijado_  = fijado;
     activo_  = true;
 }
 
@@ -75,6 +76,15 @@ void AvisoEstadisticas::actualizar(float dt)
         return;
 
     tiempo_ += dt;
+
+    if (fijado_)
+    {
+        // Completa la entrada y queda visible hasta que se limpie manualmente.
+        if (tiempo_ > DURACION - SALIDA)
+            tiempo_ = DURACION - SALIDA;
+        return;
+    }
+
     if (tiempo_ >= DURACION)
         activo_ = false;
 }

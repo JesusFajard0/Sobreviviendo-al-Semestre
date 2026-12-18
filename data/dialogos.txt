@@ -5,9 +5,9 @@
 # El texto no puede llevar el caracter "|". El hablante puede ir vacio
 # (narracion). Los NPCs de data/npcs.txt apuntan a un idDialogo.
 
-dialogo | estudiante_patio | Maria | ¡Hola! ¿Eres nuevo por aquí? Se nota por la cara de susto.
-dialogo | estudiante_patio | Maria | Un consejo: llega temprano a las clases, las faltas se acumulan, A y los perros del cafetin estan muy buenos.
-dialogo | estudiante_patio | Maria | Bueno ya vi mi nota del parcial, ni modo a comer.
+dialogo | estudiante_patio | Ari | ¡Hola! ¿Eres nuevo por aquí? Se nota por la cara de susto.
+dialogo | estudiante_patio | Ari | Un consejo: llega temprano a las clases, las faltas se acumulan, A y los perros del cafetin estan muy buenos.
+dialogo | estudiante_patio | Ari | Bueno ya vi mi nota del parcial, ni modo a comer.
 
 dialogo | bibliotecaria | Patricia | Shhh... aquí se viene a estudiar, no a conversar.
 dialogo | bibliotecaria | Patricia | Estudiar en la biblioteca rinde más que en casa, pero cansa.

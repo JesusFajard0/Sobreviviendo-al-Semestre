@@ -97,6 +97,9 @@ namespace
     constexpr float ANCHO_VISTA = 640.f;
     constexpr float ALTO_VISTA  = 360.f;
 
+    // Espera mínima para que se lea la tarjeta de estadísticas antes del aviso de cierre.
+    constexpr float ESPERA_CIERRE_ESCENA = 2.6f;
+
     // Caja de texto modal.
     constexpr unsigned TAM_TEXTO_MENSAJE = 14;
     constexpr float    RELLENO_CAJA      = 20.f;   // espacio entre texto y borde
@@ -745,6 +748,14 @@ void EstadoExploracion::cambiarEscena(const std::string& id)
     resalteActivo_ = -1;
     resalteRedimensionando_ = false;
     resalteMoviendoE_ = false;
+    animacionesPendientes_.clear();
+    destinoBusAlCerrar_.reset();
+    destinoBusPendiente_.reset();
+    esperaCierreEscena_ = 0.f;
+    esperandoFinAnimacionStats_ = false;
+    nombreAvisoPendiente_.clear();
+    lineasAvisoPendientes_.clear();
+    fijarAvisoPendiente_ = false;
     avisoStats_.limpiar();
     personaje_.colocar(escena_->spawn());
 
@@ -850,6 +861,32 @@ void EstadoExploracion::crearObjetos(const std::string& idEscena)
                 ));
             }
         }
+    }
+}
+
+void EstadoExploracion::encolarOEjecutarAnimacion(std::function<void()> lanzar, bool aplazar)
+{
+    if (!lanzar)
+        return;
+
+    if (aplazar)
+        animacionesPendientes_.push_back(std::move(lanzar));
+    else
+        lanzar();
+}
+
+void EstadoExploracion::consumirAnimacionesPendientes()
+{
+    if (animacionesPendientes_.empty())
+        return;
+
+    auto cola = std::move(animacionesPendientes_);
+    animacionesPendientes_.clear();
+
+    for (auto& lanzar : cola)
+    {
+        if (lanzar)
+            lanzar();
     }
 }
 
@@ -1352,10 +1389,40 @@ void EstadoExploracion::usarActividad(const std::string& idSolicitada)
     if (r.evento == EventoTiempo::NuevoDia)
         std::cout << "[Tiempo] Nuevo dia.\n";
 
-    // La tarjeta aparece sobre el personaje sin pausar el juego; si hubo un
-    // evento adicional importante (como pasar la noche en vela) o un examen,
-    // también se muestra la caja modal con ENTER.
-    avisoStats_.mostrar(nombre, std::move(lineasAviso));
+    const bool hayAnimacionActividad =
+        (idActividad == "comer_casa" || idActividad == "comer_cafeteria" ||
+         fueAClase || idActividad == "dormir" || idActividad == "siesta" ||
+         idActividad == "discoteca" || idActividad == "ducharse" ||
+         idActividad == "ping_pong" || examen.has_value());
+
+    bool fijarAviso = (r.evento == EventoTiempo::NuevoDia ||
+                       r.evento == EventoTiempo::FinDeSemana ||
+                       hayAnimacionActividad ||
+                       idActividad == "estudiar_biblio");
+
+    if (!fijarAviso && escena_ && escena_->id() != mapa_.raiz())
+    {
+        fijarAviso = !partida_.fases.permitidaEn(
+            escena_->id(), partida_.tiempo.bloque(), partida_.tiempo.dia());
+    }
+
+    const bool aplazarStatsPorAnimacion =
+        hayAnimacionActividad && avisoExtraModal.empty() && !examen.has_value();
+
+    if (aplazarStatsPorAnimacion)
+    {
+        // Primero se ve la animación; al volver a EstadoExploracion se muestra la tarjeta.
+        nombreAvisoPendiente_ = nombre;
+        lineasAvisoPendientes_ = std::move(lineasAviso);
+        fijarAvisoPendiente_ = fijarAviso;
+        esperandoFinAnimacionStats_ = true;
+    }
+    else
+    {
+        avisoStats_.mostrar(nombre, std::move(lineasAviso), fijarAviso);
+    }
+
+    const bool aplazarAnimaciones = !avisoExtraModal.empty() || examen.has_value();
 
     if (!avisoExtraModal.empty())
     {
@@ -1380,84 +1447,111 @@ void EstadoExploracion::usarActividad(const std::string& idSolicitada)
         const std::string prefijo = enCafetin ? "comer_cafetin" : "comer_casa";
         const std::string lugar   = enCafetin ? "en el cafetín" : "en casa";
 
-        if (!enCafetin)
-            recursos_.reproducirSonido("comer_casa");   // S3-7
-        else
-            recursos_.reproducirSonido("cafeteria");
-        m_stack->pushState(std::make_unique<AnimacionState>(
-            m_stack, fuente(), hojaPersonaje, TipoAnimacion::Comer, lugar,
-            cargarImagenesAnimacion(recursos_, prefijo)));
+        encolarOEjecutarAnimacion([this, hojaPersonaje, enCafetin, prefijo, lugar]()
+        {
+            if (!enCafetin)
+                recursos_.reproducirSonido("comer_casa");   // S3-7
+            else
+                recursos_.reproducirSonido("cafeteria");
+            m_stack->pushState(std::make_unique<AnimacionState>(
+                m_stack, fuente(), hojaPersonaje, TipoAnimacion::Comer, lugar,
+                cargarImagenesAnimacion(recursos_, prefijo)));
+        }, aplazarAnimaciones);
     }
 
     if (fueAClase)
-        recursos_.reproducirSonido("campana");   // S3-7
-
-    if (fueAClase)
-        m_stack->pushState(std::make_unique<AnimacionState>(
-            m_stack, fuente(), hojaPersonaje, TipoAnimacion::Clase,
-            Estadisticas::nombre(partida_.materiaActiva()),
-            cargarImagenesAnimacion(recursos_, "clase")));
+    {
+        encolarOEjecutarAnimacion([this, hojaPersonaje]()
+        {
+            recursos_.reproducirSonido("campana");   // S3-7
+            m_stack->pushState(std::make_unique<AnimacionState>(
+                m_stack, fuente(), hojaPersonaje, TipoAnimacion::Clase,
+                Estadisticas::nombre(partida_.materiaActiva()),
+                cargarImagenesAnimacion(recursos_, "clase")));
+        }, aplazarAnimaciones);
+    }
 
     if (idActividad == "dormir")
     {
-        recursos_.reproducirSonido("bostezo");   // S3-7
-        m_stack->pushState(std::make_unique<AnimacionState>(
-            m_stack, fuente(), hojaPersonaje, TipoAnimacion::Dormir, "",
-            cargarImagenesAnimacion(recursos_, "dormir")));
+        encolarOEjecutarAnimacion([this, hojaPersonaje]()
+        {
+            recursos_.reproducirSonido("bostezo");   // S3-7
+            m_stack->pushState(std::make_unique<AnimacionState>(
+                m_stack, fuente(), hojaPersonaje, TipoAnimacion::Dormir, "",
+                cargarImagenesAnimacion(recursos_, "dormir")));
+        }, aplazarAnimaciones);
     }
 
     // La siesta usa solo la imagen de luz de dia (dormir_2).
     if (idActividad == "siesta")
     {
-        recursos_.reproducirSonido("bostezo");   // S3-7
-        m_stack->pushState(std::make_unique<AnimacionState>(
-            m_stack, fuente(), hojaPersonaje, TipoAnimacion::Siesta, "",
-            cargarImagenesAnimacion(recursos_, "dormir", 2)));
+        encolarOEjecutarAnimacion([this, hojaPersonaje]()
+        {
+            recursos_.reproducirSonido("bostezo");   // S3-7
+            m_stack->pushState(std::make_unique<AnimacionState>(
+                m_stack, fuente(), hojaPersonaje, TipoAnimacion::Siesta, "",
+                cargarImagenesAnimacion(recursos_, "dormir", 2)));
+        }, aplazarAnimaciones);
     }
 
     if (idActividad == "discoteca")
-        m_stack->pushState(std::make_unique<AnimacionState>(
-            m_stack, fuente(), hojaPersonaje, TipoAnimacion::Discoteca, "",
-            cargarImagenesAnimacion(recursos_, "disco")));
+    {
+        encolarOEjecutarAnimacion([this, hojaPersonaje]()
+        {
+            m_stack->pushState(std::make_unique<AnimacionState>(
+                m_stack, fuente(), hojaPersonaje, TipoAnimacion::Discoteca, "",
+                cargarImagenesAnimacion(recursos_, "disco")));
+        }, aplazarAnimaciones);
+    }
 
     if (idActividad == "ducharse")
     {
-        recursos_.reproducirSonido("ducha");   // S3-7
-        m_stack->pushState(std::make_unique<AnimacionState>(
-            m_stack, fuente(), hojaPersonaje, TipoAnimacion::Duchar, "",
-            cargarImagenesAnimacion(recursos_, "duchar")));
+        encolarOEjecutarAnimacion([this, hojaPersonaje]()
+        {
+            recursos_.reproducirSonido("ducha");   // S3-7
+            m_stack->pushState(std::make_unique<AnimacionState>(
+                m_stack, fuente(), hojaPersonaje, TipoAnimacion::Duchar, "",
+                cargarImagenesAnimacion(recursos_, "duchar")));
+        }, aplazarAnimaciones);
     }
 
     if (idActividad == "ping_pong")
     {
-        recursos_.reproducirSonido("ping_pong");
-        m_stack->pushState(std::make_unique<AnimacionState>(
-            m_stack, fuente(), hojaPersonaje, TipoAnimacion::PingPong, "",
-            cargarImagenesAnimacion(recursos_, "pingpong")));
+        encolarOEjecutarAnimacion([this, hojaPersonaje]()
+        {
+            recursos_.reproducirSonido("ping_pong");
+            m_stack->pushState(std::make_unique<AnimacionState>(
+                m_stack, fuente(), hojaPersonaje, TipoAnimacion::PingPong, "",
+                cargarImagenesAnimacion(recursos_, "pingpong")));
+        }, aplazarAnimaciones);
     }
 
     // S2-6: pantalla con la nota. Va debajo de la animacion del examen: primero
     // se ve la animacion y, al terminar, la nota; al cerrarla, la caja de efectos.
     if (examen.has_value())
     {
-        recursos_.reproducirSonido("examen");   // S3-7: se corta al terminar la animacion
-        m_stack->pushState(std::make_unique<ExamenState>(m_stack, recursos_, *examen));
-        const std::string textoNota =
-            "Nota: " + std::to_string(examen->nota) + " / " + std::to_string(Notas::NOTA_MAXIMA) +
-            (examen->aprobado ? "  APROBADO" : "  REPROBADO");
-        const sf::Color colorNota = examen->aprobado ? sf::Color(90, 220, 130)
-                                                     : sf::Color(235, 90, 90);
+        const ResultadoExamen resExamen = *examen;
+        encolarOEjecutarAnimacion([this, hojaPersonaje, materiaExamen, resExamen]()
+        {
+            recursos_.reproducirSonido("examen");   // S3-7: se corta al terminar la animacion
+            m_stack->pushState(std::make_unique<ExamenState>(m_stack, recursos_, resExamen));
+            const std::string textoNota =
+                "Nota: " + std::to_string(resExamen.nota) + " / " + std::to_string(Notas::NOTA_MAXIMA) +
+                (resExamen.aprobado ? "  APROBADO" : "  REPROBADO");
+            const sf::Color colorNota = resExamen.aprobado ? sf::Color(90, 220, 130)
+                                                         : sf::Color(235, 90, 90);
 
-        m_stack->pushState(std::make_unique<AnimacionState>(
-            m_stack, fuente(), hojaPersonaje, TipoAnimacion::Examen,
-            Estadisticas::nombre(materiaExamen),
-            cargarImagenesAnimacion(recursos_, "examen"),
-            textoNota, colorNota,
-            // S3-7: suena al terminar la animacion, cuando se ve la nota.
-            [this, aprobado = examen->aprobado]()
-            {
-                recursos_.reproducirSonido(aprobado ? "wow" : "examen_reprobado");
-            }));
+            m_stack->pushState(std::make_unique<AnimacionState>(
+                m_stack, fuente(), hojaPersonaje, TipoAnimacion::Examen,
+                Estadisticas::nombre(materiaExamen),
+                cargarImagenesAnimacion(recursos_, "examen"),
+                textoNota, colorNota,
+                // S3-7: suena al terminar la animacion, cuando se ve la nota.
+                [this, aprobado = resExamen.aprobado]()
+                {
+                    recursos_.reproducirSonido(aprobado ? "wow" : "examen_reprobado");
+                }));
+        }, aplazarAnimaciones);
     }
 }
 
@@ -1493,8 +1587,8 @@ void EstadoExploracion::mostrarMensaje(const std::string& texto)
 
 void EstadoExploracion::revisarEventosTiempo()
 {
-    // Si hay una caja abierta se espera a que el jugador la cierre.
-    if (mostrandoMensaje_)
+    // Si hay una caja abierta o un cierre ya programado, se espera.
+    if (mostrandoMensaje_ || destinoBusPendiente_.has_value() || destinoBusAlCerrar_.has_value())
         return;
 
     // --- GUÍA DEL ESTUDIANTE (Al iniciar la partida) ---
@@ -1654,17 +1748,18 @@ void EstadoExploracion::revisarEventosTiempo()
             const DatosEscena* datos = mapa_.datos(idActual);
             const std::string nombre = (datos != nullptr) ? datos->nombre : idActual;
 
-            // Transición del bus al regresar al apartamento por cierre de escena
-            iniciarBus(mapa_.raiz());
+            std::cout << "[Tiempo] " << nombre << " cerro: esperando para avisar y volver en bus.\n";
 
-            std::cout << "[Tiempo] " << nombre << " cerro: vuelves al apartamento en bus.\n";
-
-            mostrarMensaje(
-                "== Cerrado ==\n\n" +
-                nombre + " cerró por hoy.\n"
-                "Vuelves al apartamento en autobús.\n\n"
-                "(Presiona ENTER)"
-            );
+            destinoBusPendiente_ = mapa_.raiz();
+            if (avisoStats_.visible())
+            {
+                avisoStats_.fijar(true);
+                esperaCierreEscena_ = ESPERA_CIERRE_ESCENA;
+            }
+            else
+            {
+                esperaCierreEscena_ = 0.f;
+            }
         }
     }
 }
@@ -1986,11 +2081,29 @@ void EstadoExploracion::handleEvent(const sf::Event& event)
                 {
                     paginaManual_ = 0;
                     mostrandoMensaje_ = false;
+                    if (avisoStats_.estaFijado())
+                        avisoStats_.limpiar();
+                    consumirAnimacionesPendientes();
+                    if (destinoBusAlCerrar_.has_value())
+                    {
+                        const std::string destino = *destinoBusAlCerrar_;
+                        destinoBusAlCerrar_.reset();
+                        iniciarBus(destino);
+                    }
                 }
             }
             else
             {
                 mostrandoMensaje_ = false;
+                if (avisoStats_.estaFijado())
+                    avisoStats_.limpiar();
+                consumirAnimacionesPendientes();
+                if (destinoBusAlCerrar_.has_value())
+                {
+                    const std::string destino = *destinoBusAlCerrar_;
+                    destinoBusAlCerrar_.reset();
+                    iniciarBus(destino);
+                }
             }
         }
         return;
@@ -2457,8 +2570,49 @@ void EstadoExploracion::handleEvent(const sf::Event& event)
 
 void EstadoExploracion::update(float dt)
 {
+    if (esperandoFinAnimacionStats_)
+    {
+        esperandoFinAnimacionStats_ = false;
+        avisoStats_.mostrar(
+            nombreAvisoPendiente_,
+            std::move(lineasAvisoPendientes_),
+            fijarAvisoPendiente_
+        );
+        nombreAvisoPendiente_.clear();
+        lineasAvisoPendientes_.clear();
+        fijarAvisoPendiente_ = false;
+    }
+
     hud_.actualizar(dt, estadisticas_, tiempo_);
     avisoStats_.actualizar(dt);
+
+    if (destinoBusPendiente_.has_value() && !mostrandoMensaje_)
+    {
+        if (esperaCierreEscena_ > 0.f)
+        {
+            esperaCierreEscena_ = std::max(0.f, esperaCierreEscena_ - dt);
+        }
+
+        if (esperaCierreEscena_ <= 0.f)
+        {
+            const std::string destino = *destinoBusPendiente_;
+            destinoBusPendiente_.reset();
+
+            const std::string idActual = escena_ ? escena_->id() : mapa_.raiz();
+            const DatosEscena* datos = mapa_.datos(idActual);
+            const std::string nombre = (datos != nullptr) ? datos->nombre : idActual;
+
+            destinoBusAlCerrar_ = destino;
+            std::cout << "[Tiempo] " << nombre << " cerro: vuelves al apartamento en bus.\n";
+
+            mostrarMensaje(
+                "== Cerrado ==\n\n" +
+                nombre + " cerró por hoy.\n"
+                "Vuelves al apartamento en autobús.\n\n"
+                "(Presiona ENTER)"
+            );
+        }
+    }
 
     if (escena_)
     {
@@ -2507,8 +2661,8 @@ void EstadoExploracion::update(float dt)
     if (ambiente_)   // el confeti y la lluvia siguen aunque haya una caja abierta
         ambiente_->actualizar(dt);
 
-    // Con la caja abierta el personaje se congela.
-    if (mostrandoMensaje_ || !escena_)
+    // Con la caja abierta o esperando el cierre de escena, el personaje se congela.
+    if (mostrandoMensaje_ || destinoBusPendiente_.has_value() || !escena_)
         return;
 
     using Tecla = sf::Keyboard::Key;
