@@ -70,7 +70,7 @@ namespace
     const char* etiquetaDe(const Destino& d)
     {
         if (d.esAnimacion)
-            return d.bloqueado ? "Solo viernes noche y madrugada" : "Abierta";
+            return d.bloqueado ? "Solo viernes (noche y madrugada)" : "Abierta";
         if (d.bloqueado)
             return "Bloqueado";
         return nullptr;

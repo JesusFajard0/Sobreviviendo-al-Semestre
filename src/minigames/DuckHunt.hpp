@@ -94,15 +94,16 @@ public:
         texto(v,"PATOS  "+std::to_string(logica_.aciertos)+"/10",11,298,298,crema());
         for(int i=0;i<10;++i){
             const int hechos=logica_.fase==F::Resultado?10:(logica_.fase==F::Portada?0:(logica_.ronda-1)*2+(logica_.fase==F::Perro?2:0));
-            // Cada indicador representa un acierto acumulado, no el orden de tiros.
             sf::Color c=i<logica_.aciertos?sf::Color(137,217,108):(i<hechos?sf::Color(175,87,70):sf::Color(58,77,72));
-            caja(v,180+i*24,310,20,15,c);caja(v,182+i*24,312,16,2,sf::Color(255,255,255,65));
-        }
+            caja(v,180+i*24,310,20,15,c);caja(v,182+i*24,312,16,2,sf::Color(255,255,255,65));}
         texto(v,"TIEMPO",11,539,298,crema());
         caja(v,468,310,142,15,sf::Color(53,69,68));
         const float f=std::clamp(logica_.restante/L::DURACION,0.f,1.f);
         caja(v,470,312,138*f,11,f<.25f?sf::Color(222,105,67):sf::Color(148,200,104));
-        texto(v,"CLIC: DISPARAR   |   P: PAUSA   |   ESC: SALIR",10,320,340,crema());
+        texto(v,puedeCancelarConEscape()
+                  ? "CLIC: DISPARAR   |   P: PAUSA   |   ESC: SALIR"
+                  : "CLIC: DISPARAR   |   P: PAUSA",
+              10,320,340,crema());
         if(logica_.fase==F::Vuelo||logica_.fase==F::Salida){
             if(destello_>0)caja(v,12,49,616,233,sf::Color(255,245,207,static_cast<std::uint8_t>(100*destello_/.08f)));
             if(marca_>0) mira(v,ultimoTiro_,acierto_?sf::Color(245,223,100):sf::Color(240,108,79),12.f);
@@ -113,7 +114,8 @@ public:
         if(logica_.fase==F::Salida) aviso(v,logica_.aciertosRonda==2?"DOBLE ACIERTO!":(logica_.municion==0?"SIN MUNICION":"TIEMPO AGOTADO"));
         if(logica_.fase==F::Perro) aviso(v,logica_.aciertosRonda==2?"EXCELENTE!":(logica_.aciertosRonda==1?"UN PATO!":"JA JA JA!"));
         if(logica_.fase==F::Portada)panel(v,"DUCK HUNT","5 rondas - 2 patos - 3 disparos","Acierta 7 de 10 para ganar","ESPACIO / ENTER para comenzar");
-        else if(pausa_)panel(v,"PAUSA","Partida detenida","P o ESPACIO para continuar","ESC para cancelar");
+        else if(pausa_)panel(v,"PAUSA","Partida detenida","P o ESPACIO para continuar",
+                             puedeCancelarConEscape()?"ESC para cancelar":"");
         else if(logica_.fase==F::Resultado)panel(v,logica_.gano()?"VICTORIA!":"FIN DE PARTIDA",std::to_string(logica_.aciertos)+" de 10 patos acertados",logica_.gano()?"Objetivo conseguido":"Necesitabas al menos 7", "ESPACIO / ENTER para volver");
         if(cargado_[13])sprite(v,13,320,180);
     }
@@ -134,19 +136,24 @@ private:
     static sf::Color crema(){return sf::Color(247,230,178);}
     static bool enCampo(sf::Vector2f m){return m.x>=12&&m.x<=628&&m.y>=49&&m.y<=282;}
     void procesarSonidos(){unsigned ev=logica_.tomarEventos();for(std::size_t i=0;i<sonidos_.size();++i)if((ev&(1u<<i))&&sonidos_[i])sonidos_[i]->play();}
+    void detenerSonidos(){for(auto& s:sonidos_)if(s)s->stop();}
     void perderFoco(){pPresionada_=false;if(logica_.fase!=F::Portada&&logica_.fase!=F::Resultado){pausa_=true;acumulado_=0;}}
     void tecla(sf::Keyboard::Key k)
     {
         using K=sf::Keyboard::Key;
         if(reportado_)return;
-        if(k==K::Escape){if(logica_.fase==F::Resultado) confirmar();else{reportado_=true;finalizar(EstadoMinijuego::Cancelado,logica_.nota());}return;}
+        if(k==K::Escape){
+            if(logica_.fase==F::Resultado){confirmar();return;}
+            if(!puedeCancelarConEscape())return;
+            reportado_=true;detenerSonidos();finalizar(EstadoMinijuego::Cancelado,logica_.nota());return;
+        }
         if(k==K::P&&!pPresionada_){pPresionada_=true;if(logica_.fase!=F::Portada&&logica_.fase!=F::Resultado){pausa_=!pausa_;acumulado_=0;}return;}
         if(k!=K::Enter&&k!=K::Space)return;
         if(pausa_){pausa_=false;return;}
         if(logica_.fase==F::Portada){logica_.empezar();procesarSonidos();}
         else if(logica_.fase==F::Resultado)confirmar();
     }
-    void confirmar(){if(reportado_)return;reportado_=true;finalizar(logica_.gano()?EstadoMinijuego::Completado:EstadoMinijuego::Fallido,logica_.nota());}
+    void confirmar(){if(reportado_)return;reportado_=true;detenerSonidos();finalizar(logica_.gano()?EstadoMinijuego::Completado:EstadoMinijuego::Fallido,logica_.nota());}
     void clic(sf::Vector2i pixel)
     {
         if(!ventana_||pausa_||reportado_||logica_.fase!=F::Vuelo)return;

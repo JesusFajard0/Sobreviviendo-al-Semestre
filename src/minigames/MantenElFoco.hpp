@@ -67,31 +67,84 @@ public:
     void handleEvent(const sf::Event& evento) override
     {
 #if SFML_VERSION_MAJOR >= 3
+        if (evento.is<sf::Event::FocusLost>())
+        {
+            pausarJuego();
+            pAbajo_ = false;
+            return;
+        }
         if (const auto* t = evento.getIf<sf::Event::KeyPressed>())
         {
-            if (t->code == sf::Keyboard::Key::Escape) { salir(); return; }
-            if (fase_ != Fase::Jugando)
+            const auto k = t->code;
+            if (k == sf::Keyboard::Key::Escape)
             {
-                if (t->code == sf::Keyboard::Key::Enter ||
-                    t->code == sf::Keyboard::Key::Space) confirmar();
+                if (puedeCancelarConEscape() || fase_ == Fase::Resultados)
+                    salir();
                 return;
             }
-            if (t->code == sf::Keyboard::Key::Space) { enfocar(); return; }
-            if (t->code == sf::Keyboard::Key::Num1 || t->code == sf::Keyboard::Key::Numpad1) quitarDistraccion(0);
-            if (t->code == sf::Keyboard::Key::Num2 || t->code == sf::Keyboard::Key::Numpad2) quitarDistraccion(1);
-            if (t->code == sf::Keyboard::Key::Num3 || t->code == sf::Keyboard::Key::Numpad3) quitarDistraccion(2);
-            if (t->code == sf::Keyboard::Key::Num4 || t->code == sf::Keyboard::Key::Numpad4) quitarDistraccion(3);
+            if (k == sf::Keyboard::Key::P && !pAbajo_)
+            {
+                pAbajo_ = true;
+                alternarPausaJuego();
+                return;
+            }
+            if (pausado_)
+            {
+                if (k == sf::Keyboard::Key::Enter ||
+                    k == sf::Keyboard::Key::Space)
+                    reanudarJuego();
+                return;
+            }
+            if (fase_ != Fase::Jugando)
+            {
+                if (k == sf::Keyboard::Key::Enter ||
+                    k == sf::Keyboard::Key::Space) confirmar();
+                return;
+            }
+            if (k == sf::Keyboard::Key::Space) { enfocar(); return; }
+            if (k == sf::Keyboard::Key::Num1 || k == sf::Keyboard::Key::Numpad1) quitarDistraccion(0);
+            if (k == sf::Keyboard::Key::Num2 || k == sf::Keyboard::Key::Numpad2) quitarDistraccion(1);
+            if (k == sf::Keyboard::Key::Num3 || k == sf::Keyboard::Key::Numpad3) quitarDistraccion(2);
+            if (k == sf::Keyboard::Key::Num4 || k == sf::Keyboard::Key::Numpad4) quitarDistraccion(3);
+        }
+        if (const auto* t = evento.getIf<sf::Event::KeyReleased>())
+        {
+            if (t->code == sf::Keyboard::Key::P)
+                pAbajo_ = false;
         }
         if (const auto* r = evento.getIf<sf::Event::MouseButtonPressed>())
             if (r->button == sf::Mouse::Button::Left) clic(r->position);
 #else
+        if (evento.type == sf::Event::LostFocus)
+        {
+            pausarJuego();
+            pAbajo_ = false;
+            return;
+        }
         if (evento.type == sf::Event::KeyPressed)
         {
             const auto t = evento.key.code;
-            if (t == sf::Keyboard::Escape) { salir(); return; }
+            if (t == sf::Keyboard::Escape)
+            {
+                if (puedeCancelarConEscape() || fase_ == Fase::Resultados)
+                    salir();
+                return;
+            }
+            if (t == sf::Keyboard::P && !pAbajo_)
+            {
+                pAbajo_ = true;
+                alternarPausaJuego();
+                return;
+            }
+            if (pausado_)
+            {
+                if (t == sf::Keyboard::Return || t == sf::Keyboard::Space)
+                    reanudarJuego();
+                return;
+            }
             if (fase_ != Fase::Jugando)
             {
-                if (t == sf::Keyboard::Enter || t == sf::Keyboard::Space) confirmar();
+                if (t == sf::Keyboard::Return || t == sf::Keyboard::Space) confirmar();
                 return;
             }
             if (t == sf::Keyboard::Space) { enfocar(); return; }
@@ -99,6 +152,11 @@ public:
             if (t == sf::Keyboard::Num2 || t == sf::Keyboard::Numpad2) quitarDistraccion(1);
             if (t == sf::Keyboard::Num3 || t == sf::Keyboard::Numpad3) quitarDistraccion(2);
             if (t == sf::Keyboard::Num4 || t == sf::Keyboard::Numpad4) quitarDistraccion(3);
+        }
+        if (evento.type == sf::Event::KeyReleased &&
+            evento.key.code == sf::Keyboard::P)
+        {
+            pAbajo_ = false;
         }
         if (evento.type == sf::Event::MouseButtonPressed &&
             evento.mouseButton.button == sf::Mouse::Left)
@@ -109,6 +167,8 @@ public:
     void update(float dt) override
     {
         dt = std::clamp(dt, 0.f, 0.10f);
+        if (pausado_) return;
+
         pulsoVisual_ += dt;
         if (fase_ != Fase::Jugando) return;
 
@@ -165,6 +225,8 @@ public:
     void draw(sf::RenderWindow& ventana) override
     {
         ventana_ = &ventana;
+        vista_ = ventana.getView();
+
         if (fondoCargado_)
         {
 #if SFML_VERSION_MAJOR >= 3
@@ -245,12 +307,21 @@ public:
                            static_cast<std::uint8_t>(210.f *
                                std::clamp(p.vida / 0.75f, 0.f, 1.f))));
 
-        if (mensajeTiempo_ > 0.f && fase_ == Fase::Jugando)
+        if (mensajeTiempo_ > 0.f && fase_ == Fase::Jugando && !pausado_)
             texto(ventana, avisoTexto_, 14, 320.f, 299.f,
                   temblor_ > 0.f ? sf::Color(255, 138, 151)
                                   : sf::Color(176, 255, 211), true);
 
-        if (fase_ == Fase::Instrucciones)
+        if (pausado_)
+            panel(ventana, "PAUSA",
+                  "Sesion de estudio detenida.\n"
+                  "La musica y el temporizador estan en pausa.\n"
+                  "P / ENTER / ESPACIO para continuar.\n" +
+                  std::string(puedeCancelarConEscape()
+                                  ? "ESC para salir (admin)."
+                                  : "Completa la sesion para salir."),
+                  "CONTINUAR");
+        else if (fase_ == Fase::Instrucciones)
             panel(ventana, "MANTEN EL FOCO",
                   "Pulsa ESPACIO cuando la barra entre\n"
                   "en la zona verde. Cierra avisos con 1-4\n"
@@ -290,6 +361,8 @@ private:
     std::array<sf::SoundBuffer, 9> buffers_;
     std::array<std::unique_ptr<sf::Sound>, 9> sonidos_;
     sf::RenderWindow* ventana_ = nullptr;
+    sf::View vista_;
+    bool pAbajo_ = false;
     Fase fase_ = Fase::Instrucciones;
     std::array<Distraccion, 4> distracciones_{};
     std::vector<Particula> particulas_;
@@ -302,6 +375,26 @@ private:
     int puntuacion_ = 0;
     std::string avisoTexto_;
 
+    void pausarJuego()
+    {
+        if (fase_ != Fase::Jugando || pausado_) return;
+        pausado_ = true;
+        if (musicaCargada_) musica_.pause();
+    }
+
+    void reanudarJuego()
+    {
+        if (!pausado_) return;
+        pausado_ = false;
+        if (musicaCargada_) musica_.play();
+    }
+
+    void alternarPausaJuego()
+    {
+        if (pausado_) reanudarJuego();
+        else pausarJuego();
+    }
+
     void sonar(int i)
     {
         if (sonidos_[i]) sonidos_[i]->play();
@@ -309,6 +402,7 @@ private:
 
     void comenzar()
     {
+        pausado_ = false;
         foco_ = 0.f;
         restante_ = DURACION;
         pulsoVisual_ = 0.f;
@@ -326,13 +420,19 @@ private:
     {
         if (fase_ == Fase::Instrucciones) comenzar();
         else if (fase_ == Fase::Resultados)
+        {
+            pausado_ = false;
+            musica_.stop();
             finalizar(puntuacion_ >= NOTA_MINIMA
-                         ? EstadoMinijuego::Completado
-                         : EstadoMinijuego::Fallido, puntuacion_);
+                          ? EstadoMinijuego::Completado
+                          : EstadoMinijuego::Fallido, puntuacion_);
+        }
     }
 
     void salir()
     {
+        pausado_ = false;
+        musica_.stop();
         if (fase_ == Fase::Resultados) confirmar();
         else finalizar(EstadoMinijuego::Cancelado);
     }
@@ -340,6 +440,7 @@ private:
     void terminar()
     {
         if (fase_ != Fase::Jugando) return;
+        pausado_ = false;
         puntuacion_ = std::clamp(static_cast<int>(std::lround(foco_)), 0, 100);
         fase_ = Fase::Resultados;
         musica_.stop();
@@ -355,7 +456,7 @@ private:
 
     void enfocar()
     {
-        if (fase_ != Fase::Jugando || enfriamiento_ > 0.f) return;
+        if (fase_ != Fase::Jugando || pausado_ || enfriamiento_ > 0.f) return;
         enfriamiento_ = 0.38f;
         const float distancia = std::fabs(marcador_ - objetivo_);
         if (distancia <= margen_)
@@ -396,7 +497,7 @@ private:
 
     void quitarDistraccion(int i)
     {
-        if (fase_ != Fase::Jugando || i < 0 || i >= 4 ||
+        if (fase_ != Fase::Jugando || pausado_ || i < 0 || i >= 4 ||
             !distracciones_[i].activa) return;
         distracciones_[i].activa = false;
         ++cerradas_;
@@ -409,7 +510,13 @@ private:
     void clic(sf::Vector2i pixel)
     {
         if (!ventana_) return;
-        const sf::Vector2f p = ventana_->mapPixelToCoords(pixel);
+        const sf::Vector2f p = ventana_->mapPixelToCoords(pixel, vista_);
+        if (pausado_)
+        {
+            if (p.x >= 194.f && p.x <= 446.f &&
+                p.y >= 251.f && p.y <= 288.f) reanudarJuego();
+            return;
+        }
         if (fase_ != Fase::Jugando)
         {
             if (p.x >= 194.f && p.x <= 446.f &&

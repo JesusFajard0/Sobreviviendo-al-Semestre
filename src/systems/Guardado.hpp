@@ -2,6 +2,8 @@
 
 #include <array>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include "systems/Asistencia.hpp"
 #include "systems/Colapso.hpp"
@@ -46,6 +48,7 @@ struct DatosGuardado
     int  nochesTotal     = 0;
     int  fiestas = 0;
     int  platos  = 0;
+    std::vector<std::pair<std::string, int>> usos;   // actividades hechas hoy
 
     // Orden de la casa y fin de semana.
     float ordenCasa     = 80.f;

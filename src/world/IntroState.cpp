@@ -60,11 +60,7 @@ IntroState::IntroState(StateStack* stack, GestorRecursos& recursos,
     m_cajaTexto.setOutlineThickness(2.f);
 
     if (m_diapositivas.empty())
-    {
-        if (m_stack != nullptr)
-            m_stack->popState();
         return;
-    }
 
     cargarDiapositiva(0);
 }
@@ -144,6 +140,8 @@ void IntroState::handleEvent(const sf::Event& event)
 void IntroState::update(float dt)
 {
     (void)dt;
+    if (m_diapositivas.empty() && m_stack != nullptr)
+        m_stack->popState();
 }
 
 void IntroState::draw(sf::RenderWindow& window)

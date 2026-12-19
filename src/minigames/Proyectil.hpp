@@ -35,7 +35,7 @@ public:
             std::cerr << "[Proyectil] No se cargo proyectil_fondo.png\n";
 
         const std::string carpeta = "assets/audio/minijuegos/proyectil/";
-        const std::array<std::string, 10> archivos = {{
+        const std::array<const char*, 10> archivos = {{
             "inicio.wav", "ajuste.wav", "disparo.wav", "vuelo.wav",
             "impacto.wav", "casi.wav", "fallo.wav", "ronda.wav",
             "victoria.wav", "derrota.wav"
@@ -73,10 +73,29 @@ public:
     void handleEvent(const sf::Event& e) override
     {
 #if SFML_VERSION_MAJOR >= 3
+        if (e.is<sf::Event::FocusLost>())
+        {
+            pausarJuego();
+            pAbajo_ = false;
+            return;
+        }
         if (const auto* tecla = e.getIf<sf::Event::KeyPressed>())
         {
             const auto k = tecla->code;
             if (k == sf::Keyboard::Key::Escape) { salir(); return; }
+            if (k == sf::Keyboard::Key::P && !pAbajo_)
+            {
+                pAbajo_ = true;
+                alternarPausaJuego();
+                return;
+            }
+            if (pausado_)
+            {
+                if (k == sf::Keyboard::Key::Enter ||
+                    k == sf::Keyboard::Key::Space)
+                    reanudarJuego();
+                return;
+            }
             if (fase_ == Fase::Inicio || fase_ == Fase::Resultado)
             {
                 if (k == sf::Keyboard::Key::Enter ||
@@ -102,23 +121,46 @@ public:
             if (k == sf::Keyboard::Key::H) ayuda_ = !ayuda_;
             if (k == sf::Keyboard::Key::Space) disparar();
         }
+        if (const auto* tecla = e.getIf<sf::Event::KeyReleased>())
+        {
+            if (tecla->code == sf::Keyboard::Key::P)
+                pAbajo_ = false;
+        }
         if (const auto* raton = e.getIf<sf::Event::MouseButtonPressed>())
             if (raton->button == sf::Mouse::Button::Left)
                 clic(raton->position);
 #else
+        if (e.type == sf::Event::LostFocus)
+        {
+            pausarJuego();
+            pAbajo_ = false;
+            return;
+        }
         if (e.type == sf::Event::KeyPressed)
         {
             const auto k = e.key.code;
             if (k == sf::Keyboard::Escape) { salir(); return; }
+            if (k == sf::Keyboard::P && !pAbajo_)
+            {
+                pAbajo_ = true;
+                alternarPausaJuego();
+                return;
+            }
+            if (pausado_)
+            {
+                if (k == sf::Keyboard::Return || k == sf::Keyboard::Space)
+                    reanudarJuego();
+                return;
+            }
             if (fase_ == Fase::Inicio || fase_ == Fase::Resultado)
             {
-                if (k == sf::Keyboard::Enter || k == sf::Keyboard::Space)
+                if (k == sf::Keyboard::Return || k == sf::Keyboard::Space)
                     confirmar();
                 return;
             }
             if (fase_ == Fase::Informe)
             {
-                if (k == sf::Keyboard::Enter || k == sf::Keyboard::Space)
+                if (k == sf::Keyboard::Return || k == sf::Keyboard::Space)
                     siguienteRonda();
                 return;
             }
@@ -134,6 +176,8 @@ public:
             if (k == sf::Keyboard::H) ayuda_ = !ayuda_;
             if (k == sf::Keyboard::Space) disparar();
         }
+        if (e.type == sf::Event::KeyReleased && e.key.code == sf::Keyboard::P)
+            pAbajo_ = false;
         if (e.type == sf::Event::MouseButtonPressed &&
             e.mouseButton.button == sf::Mouse::Left)
             clic({e.mouseButton.x, e.mouseButton.y});
@@ -143,6 +187,8 @@ public:
     void update(float dt) override
     {
         dt = std::clamp(dt, 0.f, .050f);
+        if (pausado_) return;
+
         tiempoGlobal_ += dt;
         animacionBlanco_ += dt;
         destello_ = std::max(0.f, destello_ - dt * 2.3f);
@@ -194,7 +240,18 @@ public:
         dibujarParticulas(ventana);
         dibujarHUD(ventana);
 
-        if (fase_ == Fase::Inicio)
+        if (pausado_)
+        {
+            panel(ventana, "PAUSA",
+                  "Laboratorio detenido.\n"
+                  "La musica y el temporizador estan en pausa.\n"
+                  "P / ENTER / ESPACIO para continuar.\n" +
+                  std::string(puedeCancelarConEscape()
+                                  ? "ESC para salir (admin)."
+                                  : "Completa las 5 rondas para salir."),
+                  "CONTINUAR");
+        }
+        else if (fase_ == Fase::Inicio)
         {
             panel(ventana, "PROYECTIL: LABORATORIO DE FISICA",
                   "Apunta el canon y alcanza las dianas.\n"
@@ -252,6 +309,7 @@ private:
     sf::RenderWindow* ventana_ = nullptr;
     sf::View vistaJuego_;
 
+    bool pAbajo_ = false;
     Fase fase_ = Fase::Inicio;
     int ronda_ = 1;
     std::array<int, TOTAL_RONDAS> notas_{{0, 0, 0, 0, 0}};
@@ -281,6 +339,39 @@ private:
     float radioBlanco_ = 19.f;
     float oscilacionX_ = 0.f;
     float oscilacionY_ = 0.f;
+
+    bool puedePausar() const
+    {
+        return fase_ == Fase::Apuntar ||
+               fase_ == Fase::Volando ||
+               fase_ == Fase::Informe;
+    }
+
+    void pausarJuego()
+    {
+        if (!puedePausar() || pausado_) return;
+        pausado_ = true;
+        if (musicaCargada_) musica_.pause();
+    }
+
+    void reanudarJuego()
+    {
+        if (!pausado_) return;
+        pausado_ = false;
+        if (musicaCargada_) musica_.play();
+    }
+
+    void alternarPausaJuego()
+    {
+        if (pausado_) reanudarJuego();
+        else pausarJuego();
+    }
+
+    void detenerSonidos()
+    {
+        for (auto& s : sonidos_)
+            if (s) s->stop();
+    }
 
     float aleatorio(float a, float b)
     {
@@ -317,6 +408,7 @@ private:
 
     void comenzar()
     {
+        pausado_ = false;
         ronda_ = 1;
         impactos_ = 0;
         notas_.fill(0);
@@ -352,6 +444,9 @@ private:
         if (fase_ == Fase::Inicio) comenzar();
         else if (fase_ == Fase::Resultado)
         {
+            pausado_ = false;
+            musica_.stop();
+            detenerSonidos();
             const EstadoMinijuego estado = notaFinal_ >= NOTA_MINIMA
                 ? EstadoMinijuego::Completado : EstadoMinijuego::Fallido;
             finalizar(estado, notaFinal_);
@@ -361,7 +456,13 @@ private:
     void salir()
     {
         if (fase_ == Fase::Resultado) confirmar();
-        else finalizar(EstadoMinijuego::Cancelado);
+        else if (puedeCancelarConEscape())
+        {
+            pausado_ = false;
+            musica_.stop();
+            detenerSonidos();
+            finalizar(EstadoMinijuego::Cancelado);
+        }
     }
 
     void ajustarAngulo(float cambio)
@@ -458,6 +559,7 @@ private:
         for (int nota : notas_) suma += nota;
         notaFinal_ = static_cast<int>(std::lround(
             static_cast<float>(suma) / TOTAL_RONDAS));
+        pausado_ = false;
         musica_.stop();
         fase_ = Fase::Resultado;
         sonido(notaFinal_ >= NOTA_MINIMA ? Victoria : Derrota);
@@ -467,6 +569,12 @@ private:
     {
         if (!ventana_) return;
         const auto p = ventana_->mapPixelToCoords(pixel, vistaJuego_);
+        if (pausado_)
+        {
+            if (p.x >= 187.f && p.x <= 453.f &&
+                p.y >= 256.f && p.y <= 285.f) reanudarJuego();
+            return;
+        }
         if (fase_ == Fase::Inicio || fase_ == Fase::Resultado)
         {
             if (p.x >= 187.f && p.x <= 453.f &&
@@ -715,7 +823,7 @@ private:
         texto(v, std::to_string(static_cast<int>(angulo_)) + " grados", 13,
               18.f, 332.f, sf::Color(255, 232, 177));
         texto(v, "POTENCIA", 10, 162.f, 317.f, sf::Color(205, 232, 252));
-        texto(v, std::to_string(static_cast<int>(potencia_)), 13,
+        texto(v, std::to_string(static_cast<int>(potencia_)) + "", 13,
               166.f, 332.f, sf::Color(255, 232, 177));
         rect(v, 220.f, 338.f, 108.f, 7.f, sf::Color(60, 70, 91));
         rect(v, 220.f, 338.f, 108.f * (potencia_ - 255.f) / 185.f, 7.f,
@@ -734,8 +842,11 @@ private:
                   sf::Color(255, 255, 241), true);
         }
         else
-            texto(v, "H = GUIA  |  ESC = SALIR", 10,
-                  545.f, 331.f, sf::Color(226, 229, 249), true);
+            texto(v,
+                  puedeCancelarConEscape()
+                      ? "H = GUIA  |  ESC = SALIR"
+                      : "H = GUIA",
+                  10, 545.f, 331.f, sf::Color(226, 229, 249), true);
     }
 
     int promedioParcial() const

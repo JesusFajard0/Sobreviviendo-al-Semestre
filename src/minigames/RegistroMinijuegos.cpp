@@ -5,9 +5,12 @@
 bool RegistroMinijuegos::registrar(const std::string& id,
                                   const std::string& categoria, Fabrica fabrica)
 {
-    if (id.empty() || categoria.empty() || !fabrica || contiene(id))
+    if (id.empty() || categoria.empty() || !fabrica)
         return false;
-    entradas_.emplace(id, Entrada{categoria, std::move(fabrica)});
+    auto [it, insertado] = entradas_.try_emplace(
+        id, Entrada{categoria, std::move(fabrica)});
+    if (!insertado)
+        return false;
     orden_.push_back(id);
     return true;
 }
@@ -32,7 +35,10 @@ std::vector<std::string> RegistroMinijuegos::idsDeCategoria(
 {
     std::vector<std::string> ids;
     for (const auto& id : orden_)
-        if (entradas_.at(id).categoria == categoria)
+    {
+        auto it = entradas_.find(id);
+        if (it != entradas_.end() && it->second.categoria == categoria)
             ids.push_back(id);
+    }
     return ids;
 }

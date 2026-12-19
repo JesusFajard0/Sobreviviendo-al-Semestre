@@ -55,6 +55,7 @@ public:
 
     void update(float dt) override
     {
+        if (reportado_) return;
         dt = std::clamp(dt, 0.f, .08f);
         if (fase_ != Fase::Jugando && fase_ != Fase::Saque) return;
         using K = sf::Keyboard::Key;
@@ -96,7 +97,11 @@ public:
              2*RADIO+4, 2*RADIO+4, sf::Color(70,70,68));
         caja(ventana, pelota_.x-RADIO, pelota_.y-RADIO,
              2*RADIO, 2*RADIO, blanco);
-        texto(ventana, "W/S o FLECHAS   |   P: PAUSA   |   ESC: SALIR", 11, 320, 328, gris);
+        texto(ventana,
+              puedeCancelarConEscape()
+                  ? "W/S o FLECHAS   |   P: PAUSA   |   ESC: SALIR"
+                  : "W/S o FLECHAS   |   P: PAUSA",
+              11, 320, 328, gris);
 
         if (fase_ == Fase::Portada)
             panel(ventana, "PONG RETRO", "Primero en llegar a 7 puntos", "ESPACIO para empezar");
@@ -111,7 +116,12 @@ public:
 
         if (crtCargado_)
         {
+#if SFML_VERSION_MAJOR >= 3
             sf::Sprite capa(crt_);
+#else
+            sf::Sprite capa;
+            capa.setTexture(crt_);
+#endif
             ventana.draw(capa);
         }
         else
@@ -150,6 +160,11 @@ private:
     {
         if (sonidos_[s]) sonidos_[s]->play();
     }
+    void detenerSonidos()
+    {
+        for (auto& s : sonidos_)
+            if (s) s->stop();
+    }
     float azar(float a, float b)
     {
         return std::uniform_real_distribution<float>(a,b)(rng_);
@@ -160,8 +175,11 @@ private:
         if (reportado_) return;
         if (k == K::Escape)
         {
-            if (fase_ == Fase::Resultado) confirmar();
-            else { reportado_ = true; finalizar(EstadoMinijuego::Cancelado, nota()); }
+            if (fase_ == Fase::Resultado) { confirmar(); return; }
+            if (!puedeCancelarConEscape()) return;
+            reportado_ = true;
+            detenerSonidos();
+            finalizar(EstadoMinijuego::Cancelado, nota());
             return;
         }
         if (k == K::P && !pPresionada_)
@@ -193,6 +211,7 @@ private:
     {
         if (reportado_) return;
         reportado_ = true;
+        detenerSonidos();
         finalizar(puntosJugador_ == META ? EstadoMinijuego::Completado
                                          : EstadoMinijuego::Fallido, nota());
     }
@@ -309,8 +328,9 @@ private:
         static const char* mapas[] = {"111101101101111","010110010010111",
             "111001111100111","111001111001111","101101111001001",
             "111100111001111","111100111101111","111001001001001"};
+        const int idx = std::clamp(n, 0, 7);
         for (int i=0;i<15;++i)
-            if (mapas[n][i]=='1') caja(v,cx-12+(i%3)*8,cy-20+(i/3)*8,8,8,sf::Color(242,242,235));
+            if (mapas[idx][i]=='1') caja(v,cx-12+(i%3)*8,cy-20+(i/3)*8,8,8,sf::Color(242,242,235));
     }
     void panel(sf::RenderWindow& v,const std::string& titulo,const std::string& linea,const std::string& ayuda)
     {
@@ -321,3 +341,4 @@ private:
         texto(v,ayuda,12,320,244,sf::Color::White);
     }
 };
+ 

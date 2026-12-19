@@ -5,8 +5,8 @@
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
-#include <utility>
 #include <optional>
+#include <utility>
 
 namespace
 {
@@ -217,6 +217,11 @@ const GestorActividades::Entrada* GestorActividades::buscarEntrada(const std::st
     return tabla_.search(sonda);
 }
 
+GestorActividades::Entrada* GestorActividades::buscarEntradaMut(const std::string& id)
+{
+    return const_cast<Entrada*>(buscarEntrada(id));
+}
+
 const DatosActividad* GestorActividades::buscar(const std::string& id) const
 {
     const Entrada* e = buscarEntrada(id);
@@ -227,6 +232,25 @@ int GestorActividades::usosHoy(const std::string& id) const
 {
     const Entrada* e = buscarEntrada(id);
     return e != nullptr ? e->usosHoy : 0;
+}
+
+std::vector<std::pair<std::string, int>> GestorActividades::usosActuales() const
+{
+    std::vector<std::pair<std::string, int>> r;
+    for (const std::string& id : ids_)
+    {
+        const Entrada* e = buscarEntrada(id);
+        if (e != nullptr && e->usosHoy > 0)
+            r.emplace_back(id, e->usosHoy);
+    }
+    return r;
+}
+
+void GestorActividades::restaurarUso(const std::string& id, int veces)
+{
+    Entrada* e = buscarEntradaMut(id);
+    if (e != nullptr)
+        e->usosHoy = veces < 0 ? 0 : veces;
 }
 
 EstadoActividad GestorActividades::validar(const Entrada& entrada,
@@ -447,3 +471,4 @@ const char* GestorActividades::mensaje(EstadoActividad estado)
         default:                                return "";
     }
 }
+ 

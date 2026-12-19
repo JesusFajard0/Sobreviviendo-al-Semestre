@@ -1,4 +1,3 @@
-
 #pragma once
 
 #include <SFML/Audio.hpp>
@@ -41,8 +40,11 @@ public:
 
         if (musicaDisponible_)
         {
+#if SFML_VERSION_MAJOR >= 3
             musica_.setLooping(true);
-
+#else
+            musica_.setLoop(true);
+#endif
             // Volumen de 0 a 100.
             musica_.setVolume(20.f);
         }
@@ -54,64 +56,136 @@ public:
 
     void handleEvent(const sf::Event& evento) override
     {
-        #if SFML_VERSION_MAJOR >= 3
-                if (const auto* tecla =
-                        evento.getIf<sf::Event::KeyPressed>())
-                {
-                    if (tecla->code == sf::Keyboard::Key::Escape)
-                    {
-                        if (fase_ == Fase::Resultados)
-                            finalizarSegunPuntuacion();
-                        else
-                            finalizar(EstadoMinijuego::Cancelado);
-                        return;
-                    }
+#if SFML_VERSION_MAJOR >= 3
+        if (evento.is<sf::Event::FocusLost>())
+        {
+            pausarJuego();
+            pAbajo_ = false;
+            return;
+        }
 
-                    if (tecla->code == sf::Keyboard::Key::Enter)
-                    {
-                        confirmar();
-                        return;
-                    }
-                }
+        if (const auto* tecla =
+                evento.getIf<sf::Event::KeyPressed>())
+        {
+            const auto k = tecla->code;
 
-                if (const auto* raton = evento.getIf<sf::Event::MouseButtonPressed>())
+            if (k == sf::Keyboard::Key::Escape)
+            {
+                if (fase_ == Fase::Resultados)
+                    finalizarSegunPuntuacion();
+                else if (puedeCancelarConEscape())
                 {
-                    if (raton->button == sf::Mouse::Button::Left)
-                        pulsar(raton->position);
+                    pausado_ = false;
+                    musica_.stop();
+                    finalizar(EstadoMinijuego::Cancelado);
                 }
-        #else
-                if (evento.type == sf::Event::KeyPressed)
-                {
-                    if (evento.key.code == sf::Keyboard::Escape)
-                    {
-                        if (fase_ == Fase::Resultados)
-                            finalizarSegunPuntuacion();
-                        else
-                            finalizar(EstadoMinijuego::Cancelado);
-                        return;
-                    }
+                return;
+            }
 
-                    if (evento.key.code == sf::Keyboard::Enter)
-                    {
-                        confirmar();
-                        return;
-                    }
-                }
+            if (k == sf::Keyboard::Key::P && !pAbajo_)
+            {
+                pAbajo_ = true;
+                alternarPausaJuego();
+                return;
+            }
 
-                if (evento.type == sf::Event::MouseButtonPressed &&
-                    evento.mouseButton.button == sf::Mouse::Left)
+            if (pausado_)
+            {
+                if (k == sf::Keyboard::Key::Enter ||
+                    k == sf::Keyboard::Key::Space)
+                    reanudarJuego();
+                return;
+            }
+
+            if (k == sf::Keyboard::Key::Enter)
+            {
+                confirmar();
+                return;
+            }
+        }
+
+        if (const auto* tecla =
+                evento.getIf<sf::Event::KeyReleased>())
+        {
+            if (tecla->code == sf::Keyboard::Key::P)
+                pAbajo_ = false;
+        }
+
+        if (const auto* raton = evento.getIf<sf::Event::MouseButtonPressed>())
+        {
+            if (raton->button == sf::Mouse::Button::Left)
+                pulsar(raton->position);
+        }
+#else
+        if (evento.type == sf::Event::LostFocus)
+        {
+            pausarJuego();
+            pAbajo_ = false;
+            return;
+        }
+
+        if (evento.type == sf::Event::KeyPressed)
+        {
+            const auto k = evento.key.code;
+
+            if (k == sf::Keyboard::Escape)
+            {
+                if (fase_ == Fase::Resultados)
+                    finalizarSegunPuntuacion();
+                else if (puedeCancelarConEscape())
                 {
-                    pulsar({
-                        evento.mouseButton.x,
-                        evento.mouseButton.y
-                    });
+                    pausado_ = false;
+                    musica_.stop();
+                    finalizar(EstadoMinijuego::Cancelado);
                 }
-        #endif
+                return;
+            }
+
+            if (k == sf::Keyboard::P && !pAbajo_)
+            {
+                pAbajo_ = true;
+                alternarPausaJuego();
+                return;
+            }
+
+            if (pausado_)
+            {
+                if (k == sf::Keyboard::Return ||
+                    k == sf::Keyboard::Space)
+                    reanudarJuego();
+                return;
+            }
+
+            if (k == sf::Keyboard::Return)
+            {
+                confirmar();
+                return;
+            }
+        }
+
+        if (evento.type == sf::Event::KeyReleased &&
+            evento.key.code == sf::Keyboard::P)
+        {
+            pAbajo_ = false;
+        }
+
+        if (evento.type == sf::Event::MouseButtonPressed &&
+            evento.mouseButton.button == sf::Mouse::Left)
+        {
+            pulsar({
+                evento.mouseButton.x,
+                evento.mouseButton.y
+            });
+        }
+#endif
     }
 
     void update(float dt) override
     {
         dt = std::clamp(dt, 0.f, 0.1f);
+        if (pausado_)
+            return;
+
         animacion_ += dt;
 
         // Actualizar particulas.
@@ -186,6 +260,7 @@ public:
                 0, 100
             );
 
+            pausado_ = false;
             fase_ = Fase::Resultados;
 
             // Detener musica de fondo.
@@ -204,13 +279,13 @@ public:
         // Dibujar fondo PNG.
         if (tieneFondo_)
         {
-            #if SFML_VERSION_MAJOR >= 3
-                        sf::Sprite imagen(fondo_);
-            #else
-                        sf::Sprite imagen;
-                        imagen.setTexture(fondo_);
-            #endif
-                        ventana.draw(imagen);
+#if SFML_VERSION_MAJOR >= 3
+            sf::Sprite imagen(fondo_);
+#else
+            sf::Sprite imagen;
+            imagen.setTexture(fondo_);
+#endif
+            ventana.draw(imagen);
         }
         else
         {
@@ -279,8 +354,21 @@ public:
             ventana.draw(chispa);
         }
 
+        if (pausado_)
+        {
+            panel(
+                ventana,
+                "PAUSA",
+                "Calculo detenido.\n"
+                "La musica y el temporizador estan en pausa.\n" +
+                std::string(puedeCancelarConEscape()
+                                ? "P / ENTER: continuar   |   ESC: salir"
+                                : "P / ENTER para continuar"),
+                "CONTINUAR"
+            );
+        }
         // Pantalla inicial.
-        if (fase_ == Fase::Instrucciones)
+        else if (fase_ == Fase::Instrucciones)
         {
             panel(
                 ventana,
@@ -356,6 +444,7 @@ private:
     sf::RenderWindow* ventana_ = nullptr;
     sf::View vistaJuego_;
 
+    bool pAbajo_ = false;
     Fase fase_ = Fase::Instrucciones;
     float restante_ = DURACION;
     float animacion_ = 0.f;
@@ -381,6 +470,32 @@ private:
     // Musica ambiental del minijuego.
     sf::Music musica_;
     bool musicaDisponible_ = false;
+
+    void pausarJuego()
+    {
+        if (fase_ != Fase::Jugando || pausado_)
+            return;
+        pausado_ = true;
+        if (musicaDisponible_)
+            musica_.pause();
+    }
+
+    void reanudarJuego()
+    {
+        if (!pausado_)
+            return;
+        pausado_ = false;
+        if (musicaDisponible_)
+            musica_.play();
+    }
+
+    void alternarPausaJuego()
+    {
+        if (pausado_)
+            reanudarJuego();
+        else
+            pausarJuego();
+    }
 
     float azar(float a, float b)
     {
@@ -607,6 +722,7 @@ private:
 
     void empezar()
     {
+        pausado_ = false;
         fase_ = Fase::Jugando;
 
         // Iniciar musica ambiental.
@@ -619,6 +735,9 @@ private:
     // Determina si el estudio fue eficiente o ineficiente.
     void finalizarSegunPuntuacion()
     {
+        pausado_ = false;
+        musica_.stop();
+
         if (puntuacion_ >= PUNTUACION_MINIMA)
         {
             finalizar(
@@ -657,6 +776,16 @@ private:
                 posicionPixel,
                 vistaJuego_
             );
+
+        if (pausado_)
+        {
+            if (p.x >= 162.f && p.x <= 477.f &&
+                p.y >= 253.f && p.y <= 287.f)
+            {
+                reanudarJuego();
+            }
+            return;
+        }
 
         if (fase_ == Fase::Instrucciones ||
             fase_ == Fase::Resultados)
@@ -804,3 +933,4 @@ private:
             sonido->play();
     }
 };
+ 

@@ -94,7 +94,8 @@ public:
         {
             if (k->code == sf::Keyboard::Key::Escape)
             {
-                salir();
+                if (puedeCancelarConEscape() || fase_ == Fase::Resultado)
+                    salir();
                 return;
             }
             if (k->code == sf::Keyboard::Key::Enter)
@@ -124,7 +125,8 @@ public:
         {
             if (evento.key.code == sf::Keyboard::Escape)
             {
-                salir();
+                if (puedeCancelarConEscape() || fase_ == Fase::Resultado)
+                    salir();
                 return;
             }
             if (evento.key.code == sf::Keyboard::Return)
@@ -327,6 +329,12 @@ private:
             sonidos_[n]->play();
     }
 
+    void detenerSonidos()
+    {
+        for (auto& s : sonidos_)
+            if (s) s->stop();
+    }
+
     void avisar(std::string m)
     {
         aviso_ = std::move(m);
@@ -340,8 +348,6 @@ private:
         return std::sqrt(x*x + y*y);
     }
 
-    // Centro y radios interiores de la zona que se puede frotar.
-    // Se mantienen dentro de la ceramica/vidrio/metal del sprite.
     struct Zona
     {
         float dx;
@@ -354,10 +360,10 @@ private:
     {
         switch (platoActual_)
         {
-        case 0: return {  0.f,   0.f, 59.f, 57.f}; // Plato.
-        case 1: return {-10.f,   4.f, 39.f, 50.f}; // Taza, sin asa.
-        case 2: return {  0.f,   5.f, 35.f, 58.f}; // Vaso.
-        default:return {-30.f,  12.f, 55.f, 42.f}; // Interior sarten.
+        case 0: return {  0.f,   0.f, 59.f, 57.f};
+        case 1: return {-10.f,   4.f, 39.f, 50.f};
+        case 2: return {  0.f,   5.f, 35.f, 58.f};
+        default:return {-30.f,  12.f, 55.f, 42.f};
         }
     }
 
@@ -367,8 +373,6 @@ private:
         return nombres[std::clamp(indice, 0, 3)];
     }
 
-    // La superficie de lavado es el interior del utensilio,
-    // no todo su rectangulo ni, por ejemplo, el asa de la sarten.
     bool dentroUtensilio(sf::Vector2f p, float margen = 0.f) const
     {
         const Zona z = zonaActual();
@@ -384,7 +388,6 @@ private:
         frotando_ = false;
         jabonTiempo_ = 0.f;
         const Zona z = zonaActual();
-        // Menos manchas por objeto para que cuatro sean posibles en 15 s.
         const int cantidad = 12 + platoActual_ * 2;
         for (int i = 0; i < cantidad; ++i)
         {
@@ -417,8 +420,6 @@ private:
 
     int calcularNota() const
     {
-        // El avance general vale 75%; el resto refleja la limpieza
-        // del plato en curso. Los platos enjuagados cuentan completos.
         const float proporcion =
             (static_cast<float>(platosLavados_) +
              (platoActual_ < TOTAL_PLATOS ? limpieza() : 0.f)) /
@@ -464,6 +465,7 @@ private:
             return;
         }
         musica_.stop();
+        detenerSonidos();
         finalizar(EstadoMinijuego::Cancelado, calcularNota());
     }
 
@@ -714,7 +716,6 @@ private:
         }
         else
         {
-            // Imagen no encontrada: dibujo alternativo para poder jugar.
             if (tipo == 0)
             {
                 circulo(w, {p.x + 5.f, p.y + 7.f}, 85.f,
@@ -793,7 +794,6 @@ private:
 
         if (frotando_ && fase_ == Fase::Lavando)
         {
-            // Esponja animada, separada del fondo.
             const sf::Vector2f c = cursor_;
             caja(w, c.x - 15.f, c.y - 6.f, 32.f, 19.f,
                  sf::Color(35, 91, 75, 230));
@@ -856,3 +856,4 @@ private:
         texto(w, accion, 14, 320.f, 259.f, sf::Color(253, 255, 246), true);
     }
 };
+ 
