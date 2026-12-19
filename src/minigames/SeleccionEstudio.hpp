@@ -45,12 +45,11 @@ inline std::vector<std::string>
 candidatosEstudio(Materia materia)
 {
     std::vector<std::string> ids;
+    const auto ponderados = candidatosEstudioPonderados(materia);
+    ids.reserve(ponderados.size());
 
-    for (const auto& candidato :
-         candidatosEstudioPonderados(materia))
-    {
+    for (const auto& candidato : ponderados)
         ids.push_back(candidato.first);
-    }
 
     return ids;
 }
@@ -61,8 +60,9 @@ inline std::string sortearMinijuegoEstudio(
     SorteadorMinijuegos& sorteador,
     Materia materia)
 {
-    return sorteador.sortearPonderado(
-        "estudio",
-        candidatosEstudioPonderados(materia)
-    );
+    auto candidatos = candidatosEstudioPonderados(materia);
+    if (candidatos.empty())
+        return {};
+
+    return sorteador.sortearPonderado("estudio", candidatos);
 }

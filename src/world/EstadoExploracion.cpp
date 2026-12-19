@@ -38,6 +38,7 @@
 #include "systems/Ranking.hpp"
 #include "ui/ResumenState.hpp"
 #include "world/MenuDestinos.hpp"
+#include "minigames/Minijuego.hpp"
 #include "minigames/MinijuegoPrueba.hpp"
 #include "minigames/SeleccionEstudio.hpp"
 #include "minigames/MataLaIntegral.hpp"
@@ -696,9 +697,10 @@ bool EstadoExploracion::guardarPartida()
 {
     const std::string idEscena = escena_ ? escena_->id() : mapa_.raiz();
 
-    const DatosGuardado datos = Guardado::capturar(
+    DatosGuardado datos = Guardado::capturar(
         estadisticas_, partida_.notas, tiempo_, asistencia_, colapso_,
         historial_, finDeSemana_, idEscena);
+    datos.usos = partida_.actividades.usosActuales();
 
     return Guardado::escribir(datos);
 }
@@ -712,6 +714,12 @@ bool EstadoExploracion::cargarPartida()
 
     Guardado::aplicar(datos, estadisticas_, partida_.notas, tiempo_, asistencia_,
                       colapso_, historial_, finDeSemana_);
+
+    for (const auto& u : datos.usos)
+        partida_.actividades.restaurarUso(u.first, u.second);
+
+    // Si se carga después de la mañana, la falta de hoy ya se evaluó.
+    faltaClaseVerificadaHoy = (tiempo_.bloque() != Bloque::Manana);
 
     // La partida ya empezo: no repetir la guia ni los avisos de fase.
     guiaInicialMostrada_ = true;
@@ -752,6 +760,8 @@ void EstadoExploracion::cambiarEscena(const std::string& id)
     destinoBusAlCerrar_.reset();
     destinoBusPendiente_.reset();
     esperaCierreEscena_ = 0.f;
+    esperaColapso_ = 0.f;
+    esperandoColapso_ = false;
     esperandoFinAnimacionStats_ = false;
     nombreAvisoPendiente_.clear();
     lineasAvisoPendientes_.clear();
@@ -1050,21 +1060,7 @@ void EstadoExploracion::usarActividad(const std::string& idSolicitada)
 
                             // Mantener las reglas generales del calendario
                             // cuando el bloque gastado termina el dia.
-                            if (intento.evento == EventoTiempo::NuevoDia ||
-                                intento.evento == EventoTiempo::FinDeSemana)
-                            {
-                                finDeSemana_.cerrarDia();
-
-                                const ResultadoAmanecer noche =
-                                    colapso_.alAmanecer(estadisticas_);
-
-                                if (!noche.durmio)
-                                {
-                                    mensaje += "\n";
-                                    mensaje += noche.mensaje;
-                                    mensaje += "\n";
-                                }
-                            }
+                            procesarEventoTiempo(intento.evento, &mensaje);
 
                             mensaje += "\n(Presiona ENTER)";
 
@@ -1125,14 +1121,17 @@ void EstadoExploracion::usarActividad(const std::string& idSolicitada)
 
                             if (intento.hecha())
                             {
+                                std::string extra;
+                                procesarEventoTiempo(intento.evento, &extra);
+
                                 mostrarMensaje(
                                     std::string(idMinijuego == "pc_prueba_1" ?
                                                 "Derrota en Pong.\n\n" :
                                                 idMinijuego == "pc_prueba_2" ?
                                                 "Derrota en Duck Hunt.\n\n" :
                                                 "Derrota en 2048.\n\n") +
-                                    "El intento cuenta, sin beneficios.\n\n"
-                                    "(Presiona ENTER)"
+                                    "El intento cuenta, sin beneficios.\n" + extra +
+                                    "\n(Presiona ENTER)"
                                 );
                             }
                             else
@@ -1174,9 +1173,14 @@ void EstadoExploracion::usarActividad(const std::string& idSolicitada)
                 return;
             }
 
+            // Sincronizar el modo admin antes de abrir el minijuego para que
+            // puedeCancelarConEscape() refleje el estado actual de admin_.
+            Minijuego::establecerAdmin(admin_.activo());
+
             std::cout
                 << "[Minijuego] Iniciando: "
-                << idMinijuego << '\n';
+                << idMinijuego
+                << " | admin=" << admin_.activo() << '\n';
 
             m_stack->pushState(std::move(minijuego));
 
@@ -1276,8 +1280,12 @@ void EstadoExploracion::usarActividad(const std::string& idSolicitada)
     {
         std::string mensajeError = GestorActividades::mensaje(r.estado);
 
+        if (idActividad == "comer_casa" && r.estado == EstadoActividad::LimiteAlcanzado)
+        {
+            mensajeError = "Ya comiste en casa el máximo de veces por hoy (2/2).";
+        }
         // Mensaje personalizado si intenta asistir a clase fuera de la mañana
-        if (idActividad == "asistir_clase" && partida_.tiempo.bloque() != Bloque::Manana)
+        else if (idActividad == "asistir_clase" && partida_.tiempo.bloque() != Bloque::Manana)
         {
             mensajeError = "Solo puedes asistir a clases en la mañana.";
         }
@@ -1395,9 +1403,10 @@ void EstadoExploracion::usarActividad(const std::string& idSolicitada)
          idActividad == "discoteca" || idActividad == "ducharse" ||
          idActividad == "ping_pong" || examen.has_value());
 
+    // Solo fijar si hay un cambio de día/fin de semana o estudio en biblioteca;
+    // las actividades normales (como comer) usan el temporizador automático.
     bool fijarAviso = (r.evento == EventoTiempo::NuevoDia ||
                        r.evento == EventoTiempo::FinDeSemana ||
-                       hayAnimacionActividad ||
                        idActividad == "estudiar_biblio");
 
     if (!fijarAviso && escena_ && escena_->id() != mapa_.raiz())
@@ -1407,7 +1416,7 @@ void EstadoExploracion::usarActividad(const std::string& idSolicitada)
     }
 
     const bool aplazarStatsPorAnimacion =
-        hayAnimacionActividad && avisoExtraModal.empty() && !examen.has_value();
+        hayAnimacionActividad && avisoExtraModal.empty();
 
     if (aplazarStatsPorAnimacion)
     {
@@ -1422,18 +1431,11 @@ void EstadoExploracion::usarActividad(const std::string& idSolicitada)
         avisoStats_.mostrar(nombre, std::move(lineasAviso), fijarAviso);
     }
 
-    const bool aplazarAnimaciones = !avisoExtraModal.empty() || examen.has_value();
+    const bool aplazarAnimaciones = !avisoExtraModal.empty();
 
     if (!avisoExtraModal.empty())
     {
         mostrarMensaje("== " + nombre + " ==\n\n" + avisoExtraModal + "\n\n(Presiona ENTER)");
-    }
-    else if (examen.has_value())
-    {
-        std::string contenidoExamen = "== " + nombre + " ==\n\n";
-        contenidoExamen += "Nota del examen: " + std::to_string(examen->nota) + " / " +
-                           std::to_string(Notas::NOTA_MAXIMA) + "\n\n(Presiona ENTER)";
-        mostrarMensaje(contenidoExamen);
     }
 
     // S3-4: animaciones. Se apilan encima y, al terminar, se ve lo que haya
@@ -1526,15 +1528,13 @@ void EstadoExploracion::usarActividad(const std::string& idSolicitada)
         }, aplazarAnimaciones);
     }
 
-    // S2-6: pantalla con la nota. Va debajo de la animacion del examen: primero
-    // se ve la animacion y, al terminar, la nota; al cerrarla, la caja de efectos.
+    // S2-6: animación del examen con la nota integrada (sin pantalla extra ni modal previo).
     if (examen.has_value())
     {
         const ResultadoExamen resExamen = *examen;
         encolarOEjecutarAnimacion([this, hojaPersonaje, materiaExamen, resExamen]()
         {
             recursos_.reproducirSonido("examen");   // S3-7: se corta al terminar la animacion
-            m_stack->pushState(std::make_unique<ExamenState>(m_stack, recursos_, resExamen));
             const std::string textoNota =
                 "Nota: " + std::to_string(resExamen.nota) + " / " + std::to_string(Notas::NOTA_MAXIMA) +
                 (resExamen.aprobado ? "  APROBADO" : "  REPROBADO");
@@ -1665,10 +1665,9 @@ void EstadoExploracion::revisarEventosTiempo()
     }
 
     // Detector de cambio de bloque: resetea las banderas solo cuando entramos a un nuevo bloque/mañana
-    static Bloque bloqueAnterior = static_cast<Bloque>(-1);
-    Bloque bloqueActual = tiempo_.bloque();
+    const Bloque bloqueActual = tiempo_.bloque();
 
-    if (bloqueActual != bloqueAnterior)
+    if (bloqueActual != bloqueAnterior_)
     {
         if (bloqueActual == Bloque::Manana)
         {
@@ -1676,7 +1675,7 @@ void EstadoExploracion::revisarEventosTiempo()
             avisoOlvidoExamenMostradoHoy = false;
             faltaClaseVerificadaHoy = false;
         }
-        bloqueAnterior = bloqueActual;
+        bloqueAnterior_ = bloqueActual;
     }
 
     // --- 1. AVISO DE EXAMEN POR LA MAÑANA ---
@@ -1825,23 +1824,16 @@ void EstadoExploracion::abrirMenuDestinos()
 
     const std::string idActual = escena_->id();
 
-    // Horarios: lo que está cerrado ahora aparece bloqueado, y la discoteca
-    // solo aparece cuando abre (viernes de noche o de madrugada).
+    // Horarios: lo que está cerrado ahora aparece bloqueado en el menú,
+    // sin ocultar escenas de animación (p. ej. discoteca) ni bloquear al padre.
     std::vector<Destino> visibles;
 
     for (Destino d : mapa_.destinos(idActual, partida_.faseSemestre()))
     {
         const bool abierto = partida_.fases.escenaPermitida(d.id);
 
-        if (d.esAnimacion)
-        {
-            if (!abierto)
-                continue;
-        }
-        else if (!d.esPadre && !abierto)
-        {
+        if (!d.esPadre && !abierto)
             d.bloqueado = true;
-        }
 
         visibles.push_back(d);
     }
@@ -2059,7 +2051,7 @@ void EstadoExploracion::handleEvent(const sf::Event& event)
                     mostrarMensaje(
                         "== MANUAL DEL ESTUDIANTE (3/4) ==\n\n"
                         "• Actividades con Límite Diario (Acciones rápidas - No gastan bloque):\n"
-                        "  - Comer en casa (máx. 3/día) | Ducharse (máx. 2/día)\n"
+                        "  - Comer en casa (máx. 2/día) | Ducharse (máx. 2/día)\n"
                         "  - Lavar platos (máx. 1/día)   | Hacer ejercicio (máx. 1/día)\n"
                         "  - Siesta (máx. 1/día)        | Comer en cafetería (máx. 2/día)\n\n"
                         "(Presiona ENTER para ver la página 4)"
@@ -2653,7 +2645,8 @@ void EstadoExploracion::update(float dt)
 
     // S2-4: colapso primero, para que aparezca apenas se cierre la caja de la
     // actividad y antes de que el fin de semana avance a la nueva semana.
-    revisarColapso();
+    if (revisarColapso(dt))
+        return;   // esperando a que se lea la tarjeta; congela al personaje y los eventos de tiempo
 
     // Mientras corre la animación del colapso no se revisan los eventos de
     // tiempo: cerrar la escena, el fin de semana, etc. esperan a que termine.
@@ -2795,6 +2788,9 @@ void EstadoExploracion::draw(sf::RenderWindow& window)
     {
         const Resalte& r = resaltes_[i];
         if (r.escena != escena_->id())
+            continue;
+
+        if (r.actividad.rfind("npc:", 0) == 0)
             continue;
 
         bool activo = false;
@@ -2986,15 +2982,55 @@ void EstadoExploracion::teclaDepuracion(sf::Keyboard::Key tecla, bool fino)
 // ---------------------------------------------------------------
 // S2-4: colapso
 // ---------------------------------------------------------------
-void EstadoExploracion::revisarColapso()
+void EstadoExploracion::procesarEventoTiempo(EventoTiempo ev, std::string* avisoExtra)
+{
+    if (ev != EventoTiempo::NuevoDia && ev != EventoTiempo::FinDeSemana)
+        return;
+
+    finDeSemana_.cerrarDia();
+    const ResultadoAmanecer n = colapso_.alAmanecer(estadisticas_);
+    if (!n.durmio && avisoExtra)
+        *avisoExtra += std::string("\n") + n.mensaje + "\n";
+}
+
+bool EstadoExploracion::revisarColapso(float dt)
 {
     // No se pisa una caja que el jugador todavia no cerro.
     if (mostrandoMensaje_)
-        return;
+        return false;
+
+    // Comprobacion sin modificar nada (evaluar() SI modifica las estadisticas).
+    const bool hayExtremo =
+        estadisticas_.obtener(Stat::Energia)     <= estadisticas_.minimo(Stat::Energia) ||
+        estadisticas_.obtener(Stat::Estres)      >= estadisticas_.maximo(Stat::Estres) ||
+        estadisticas_.obtener(Stat::SaludMental) <= estadisticas_.minimo(Stat::SaludMental);
+
+    if (!hayExtremo)
+    {
+        esperandoColapso_ = false;
+        return false;
+    }
+
+    // Si hay una tarjeta de estadisticas en pantalla, se deja leer primero.
+    if (avisoStats_.visible())
+    {
+        if (!esperandoColapso_)
+        {
+            esperandoColapso_ = true;
+            esperaColapso_    = ESPERA_CIERRE_ESCENA;   // 2.6 s
+            avisoStats_.fijar(true);                    // que no se desvanezca
+        }
+
+        esperaColapso_ -= dt;
+        if (esperaColapso_ > 0.f)
+            return true;
+    }
+    esperandoColapso_ = false;
+    avisoStats_.limpiar();
 
     const ResultadoColapso r = colapso_.evaluar(estadisticas_);
     if (!r.huboColapso)
-        return;
+        return false;
 
     std::string texto = std::string("== COLAPSO ==\n\n") + r.mensaje + ".\n";
 
@@ -3012,13 +3048,7 @@ void EstadoExploracion::revisarColapso()
             if (ev == EventoTiempo::NuevoDia || ev == EventoTiempo::NuevaSemana)
                 partida_.actividades.reiniciarContadores();
 
-            if (ev == EventoTiempo::NuevoDia || ev == EventoTiempo::FinDeSemana)
-            {
-                finDeSemana_.cerrarDia();   // S2-5
-                const ResultadoAmanecer noche = colapso_.alAmanecer(estadisticas_);
-                if (!noche.durmio)
-                    texto += std::string("\n") + noche.mensaje + "\n";
-            }
+            procesarEventoTiempo(ev, &texto);
         }
 
         texto += "\nPierdes un bloque de tiempo.\n";
@@ -3028,6 +3058,7 @@ void EstadoExploracion::revisarColapso()
 
     std::cout << "[Colapso] " << r.mensaje << '\n';
     mostrarColapso(texto);
+    return false;
 }
 
 void EstadoExploracion::mostrarColapso(const std::string& texto)

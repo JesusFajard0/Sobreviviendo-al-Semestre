@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <functional>
 #include <memory>
 #include <string>
@@ -31,6 +32,13 @@ public:
 
     bool contiene(const std::string& id) const;
     std::vector<std::string> idsDeCategoria(const std::string& categoria) const;
+
+    std::size_t tamano() const { return entradas_.size(); }
+    void limpiar()
+    {
+        entradas_.clear();
+        orden_.clear();
+    }
 
 private:
     struct Entrada { std::string categoria; Fabrica fabrica; };

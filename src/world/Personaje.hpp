@@ -39,8 +39,8 @@ public:
     // exista el personaje (GestorRecursos la conserva).
     //
     // Formato: cuadrícula de 4 columnas x 4 filas, todos los cuadros del mismo tamaño.
-    //   Filas:    0 = abajo, 1 = izquierda, 2 = derecha, 3 = arriba
-    //   Columnas: 0 = quieto, 1 = paso, 2 = quieto, 3 = paso
+    //   Columnas: 0 = abajo, 1 = derecha, 2 = arriba, 3 = izquierda
+    //   Filas:    cuadros de la animación de caminar
     // El tamaño de cada cuadro se calcula solo (ancho/4 y alto/4) y se escala
     // para que mida ANCHO_LOGICO de ancho en la vista de 640x360.
     void ponerHojaSprites(const sf::Texture& textura);

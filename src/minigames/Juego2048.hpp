@@ -138,13 +138,15 @@ private:
     void tecla(K k){
         if(reportado_)return;
         if(k==K::Escape){
-            if(fase_==Fase::Resultado||logica_.gano())confirmar();
-            else {reportado_=true;musica_.stop();finalizar(EstadoMinijuego::Cancelado,logica_.nota());}
+            if(fase_==Fase::Resultado||logica_.gano()){confirmar();return;}
+            if(!puedeCancelarConEscape())return;
+            reportado_=true;musica_.stop();finalizar(EstadoMinijuego::Cancelado,logica_.nota());
             return;
         }
         if(k==K::P){if(!pPulsada_){pPulsada_=true;cambiarPausa(!pausa_);}return;}
         if(k==K::Enter||k==K::Space){
-            if(confirmPulsada_)return;confirmPulsada_=true;
+            if(confirmPulsada_)return;
+            confirmPulsada_=true;
             if(fase_==Fase::Portada)empezar();
             else if(fase_==Fase::Resultado)confirmar();
             else if(pausa_)cambiarPausa(false);
@@ -180,7 +182,8 @@ private:
     static sf::Color colorFicha(int n){switch(n){case 2:return {238,228,218};case 4:return {237,224,200};case 8:return {242,177,121};case 16:return {245,149,99};case 32:return {246,124,95};case 64:return {246,94,59};case 128:return {237,207,114};case 256:return {237,204,97};case 512:return {237,200,80};case 1024:return {237,197,63};case 2048:return {237,194,46};default:return {60,58,50};}}
     static void caja(sf::RenderWindow& v,float x,float y,float w,float h,sf::Color c){if(w<=0||h<=0)return;sf::RectangleShape s({w,h});s.setPosition({x,y});s.setFillColor(c);v.draw(s);}
     static void redonda(sf::RenderWindow& v,float x,float y,float w,float h,float r,sf::Color c){
-        if(w<=0||h<=0)return;r=std::min({r,w/2,h/2});
+        if(w<=0||h<=0)return;
+        r=std::min({r,w/2,h/2});
         sf::ConvexShape s(28);int k=0;
         const std::array<sf::Vector2f,4> centros{{{w-r,r},{w-r,h-r},{r,h-r},{r,r}}};
         for(int q=0;q<4;++q)for(int i=0;i<7;++i){float a=(-.5f+q*.5f+i/12.f)*PI;s.setPoint(k++,{centros[q].x+r*std::cos(a),centros[q].y+r*std::sin(a)});}
@@ -221,7 +224,8 @@ private:
         redonda(v,380,207,228,7,3,sf::Color(213,200,186));redonda(v,380,207,228*f,7,3,sf::Color(209,164,63));
         texto(v,logica_.gano()?"ENTER: terminar con exito":"Alcanza 256 para ganar",10,380,224,tinta());
         texto(v,"CONTROLES",12,369,251,tinta(),false,true);
-        texto(v,"Flechas / WASD: mover fichas",12,369,269,tinta());texto(v,"P: pausa     ESC: salir",12,369,287,tinta());
+        texto(v,"Flechas / WASD: mover fichas",12,369,269,tinta());
+        texto(v,puedeCancelarConEscape()?"P: pausa     ESC: salir":"P: pausa",12,369,287,tinta());
         texto(v,"Movimientos: "+std::to_string(logica_.movimientos()),11,369,307,suave());
         if(aviso_>0){redonda(v,368,320,252,25,5,sf::Color(225,199,123));texto(v,"META 256 CONSEGUIDA!",12,494,332,tinta(),true,true);}
         else texto(v,logica_.gano()?"Sigue jugando hasta 2048 si quieres.":"Cada movimiento cuenta.",10,369,335,suave());

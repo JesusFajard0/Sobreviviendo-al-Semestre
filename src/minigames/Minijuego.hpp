@@ -30,17 +30,40 @@ public:
 
     const std::string& id() const { return id_; }
 
+    static void establecerAdmin(bool activo) { adminActivo_ = activo; }
+    static bool esAdmin() { return adminActivo_; }
+
 protected:
+    bool pausado_ = false;
+    bool finalizado_ = false;
+
+    bool puedeCancelarConEscape() const { return adminActivo_; }
+
+    virtual void alCambiarPausa(bool /*pausado*/) {}
+
+    void establecerPausa(bool pausa)
+    {
+        if (finalizado_ || pausado_ == pausa) return;
+        pausado_ = pausa;
+        alCambiarPausa(pausado_);
+    }
+
+    void alternarPausa() { establecerPausa(!pausado_); }
+
     // IMPORTANTE: popState() destruye *this. No acceder a miembros despues.
     void finalizar(EstadoMinijuego estado, int puntuacion = 0)
     {
+        if (finalizado_) return;
+        finalizado_ = true;
+        pausado_ = false;
         ResultadoMinijuego resultado{id_, estado, puntuacion};
         AlTerminar callback = std::move(alTerminar_);
-        m_stack->popState();
+        if (m_stack) m_stack->popState();
         if (callback) callback(resultado);
     }
 
 private:
     std::string id_;
     AlTerminar alTerminar_;
+    inline static bool adminActivo_ = false;
 };

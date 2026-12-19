@@ -72,11 +72,31 @@ public:
     void handleEvent(const sf::Event& evento) override
     {
 #if SFML_VERSION_MAJOR >= 3
+        if (evento.is<sf::Event::FocusLost>())
+        {
+            pausarJuego();
+            teclaAbajo_ = false;
+            pAbajo_ = false;
+            return;
+        }
         if (const auto* k = evento.getIf<sf::Event::KeyPressed>())
         {
             if (k->code == sf::Keyboard::Key::Escape)
             {
                 salir();
+                return;
+            }
+            if (k->code == sf::Keyboard::Key::P && !pAbajo_)
+            {
+                pAbajo_ = true;
+                alternarPausaJuego();
+                return;
+            }
+            if (pausado_)
+            {
+                if (k->code == sf::Keyboard::Key::Enter ||
+                    k->code == sf::Keyboard::Key::Space)
+                    reanudarJuego();
                 return;
             }
             if (k->code == sf::Keyboard::Key::Enter)
@@ -94,6 +114,8 @@ public:
         {
             if (k->code == sf::Keyboard::Key::Space)
                 teclaAbajo_ = false;
+            if (k->code == sf::Keyboard::Key::P)
+                pAbajo_ = false;
         }
         if (const auto* m = evento.getIf<sf::Event::MouseButtonPressed>())
         {
@@ -101,11 +123,31 @@ public:
                 clic(m->position);
         }
 #else
+        if (evento.type == sf::Event::LostFocus)
+        {
+            pausarJuego();
+            teclaAbajo_ = false;
+            pAbajo_ = false;
+            return;
+        }
         if (evento.type == sf::Event::KeyPressed)
         {
             if (evento.key.code == sf::Keyboard::Escape)
             {
                 salir();
+                return;
+            }
+            if (evento.key.code == sf::Keyboard::P && !pAbajo_)
+            {
+                pAbajo_ = true;
+                alternarPausaJuego();
+                return;
+            }
+            if (pausado_)
+            {
+                if (evento.key.code == sf::Keyboard::Return ||
+                    evento.key.code == sf::Keyboard::Space)
+                    reanudarJuego();
                 return;
             }
             if (evento.key.code == sf::Keyboard::Return)
@@ -119,9 +161,13 @@ public:
                 pulsar();
             }
         }
-        if (evento.type == sf::Event::KeyReleased &&
-            evento.key.code == sf::Keyboard::Space)
-            teclaAbajo_ = false;
+        if (evento.type == sf::Event::KeyReleased)
+        {
+            if (evento.key.code == sf::Keyboard::Space)
+                teclaAbajo_ = false;
+            if (evento.key.code == sf::Keyboard::P)
+                pAbajo_ = false;
+        }
         if (evento.type == sf::Event::MouseButtonPressed &&
             evento.mouseButton.button == sf::Mouse::Left)
             clic({evento.mouseButton.x, evento.mouseButton.y});
@@ -131,6 +177,9 @@ public:
     void update(float dt) override
     {
         dt = std::clamp(dt, 0.f, .06f);
+        if (pausado_)
+            return;
+
         animacion_ += dt;
         brillo_ = std::max(0.f, brillo_ - dt * 2.5f);
         sacudida_ = std::max(0.f, sacudida_ - dt * 3.f);
@@ -239,7 +288,18 @@ public:
         dibujarPersonaje(ventana);
         dibujarPanel(ventana);
 
-        if (fase_ == Fase::Portada)
+        if (pausado_)
+        {
+            panel(ventana, "PAUSA",
+                  {"Rutina detenida.",
+                   "La musica y el temporizador estan en pausa.",
+                   "P / ENTER / ESPACIO para continuar.",
+                   puedeCancelarConEscape()
+                       ? "ESC para salir (admin)."
+                       : "Completa los 25 segundos para salir."},
+                  "CONTINUAR");
+        }
+        else if (fase_ == Fase::Portada)
         {
             panel(ventana, "ZONA VERDE",
                   {"Pulsa ESPACIO repetidamente para subir la fuerza.",
@@ -297,6 +357,9 @@ private:
     Fase fase_ = Fase::Portada;
     std::vector<Particula> particulas_;
 
+    bool teclaAbajo_ = false;
+    bool pAbajo_ = false;
+    bool estabaDentro_ = true;
     float tiempo_ = 0.f;
     float fuerza_ = 52.f;
     float fatiga_ = 0.f;
@@ -312,13 +375,37 @@ private:
     float sacudida_ = 0.f;
     float avisoDuracion_ = 0.f;
     std::string aviso_;
-    bool teclaAbajo_ = false;
-    bool estabaDentro_ = true;
     int etapa_ = 0;
     int salidas_ = 0;
     int combos_ = 0;
     int pulsaciones_ = 0;
     int notaFinal_ = 0;
+
+    void pausarJuego()
+    {
+        if (fase_ != Fase::Jugando || pausado_) return;
+        pausado_ = true;
+        if (musicaCargada_) musica_.pause();
+    }
+
+    void reanudarJuego()
+    {
+        if (!pausado_) return;
+        pausado_ = false;
+        if (musicaCargada_) musica_.play();
+    }
+
+    void alternarPausaJuego()
+    {
+        if (pausado_) reanudarJuego();
+        else pausarJuego();
+    }
+
+    void detenerSonidos()
+    {
+        for (auto& s : sonidos_)
+            if (s) s->stop();
+    }
 
     static void caja(sf::RenderWindow& w, float x, float y,
                      float a, float h, sf::Color c)
@@ -419,7 +506,7 @@ private:
 
     void pulsar()
     {
-        if (fase_ != Fase::Jugando || cooldownPulso_ > 0.f)
+        if (fase_ != Fase::Jugando || pausado_ || cooldownPulso_ > 0.f)
             return;
 
         // Una sola pulsacion por pulsado fisico; limite contra auto-repeat.
@@ -449,6 +536,7 @@ private:
 
     void iniciar()
     {
+        pausado_ = false;
         fase_ = Fase::Jugando;
         tiempo_ = 0.f;
         fuerza_ = 52.f;
@@ -474,6 +562,7 @@ private:
         const float penalizacion = std::min(8.f, .55f * salidas_);
         notaFinal_ = std::clamp(
             static_cast<int>(std::lround(base - penalizacion)), 0, 100);
+        pausado_ = false;
         fase_ = Fase::Resultado;
         musica_.stop();
         sonido(notaFinal_ >= NOTA_MINIMA ? Victoria : Derrota);
@@ -484,6 +573,9 @@ private:
         if (fase_ == Fase::Portada) iniciar();
         else if (fase_ == Fase::Resultado)
         {
+            pausado_ = false;
+            musica_.stop();
+            detenerSonidos();
             const auto estado = notaFinal_ >= NOTA_MINIMA
                 ? EstadoMinijuego::Completado : EstadoMinijuego::Fallido;
             finalizar(estado, notaFinal_);
@@ -494,9 +586,11 @@ private:
     {
         if (fase_ == Fase::Resultado)
             confirmar();
-        else
+        else if (puedeCancelarConEscape())
         {
+            pausado_ = false;
             musica_.stop();
+            detenerSonidos();
             finalizar(EstadoMinijuego::Cancelado);
         }
     }
@@ -505,6 +599,13 @@ private:
     {
         if (ventana_ == nullptr) return;
         const sf::Vector2f p = ventana_->mapPixelToCoords(pixel, vista_);
+        if (pausado_)
+        {
+            if (p.x >= 175.f && p.x <= 467.f &&
+                p.y >= 261.f && p.y <= 287.f)
+                reanudarJuego();
+            return;
+        }
         if (fase_ == Fase::Portada || fase_ == Fase::Resultado)
         {
             confirmar();
@@ -647,10 +748,12 @@ private:
               sf::Color::White, true);
         texto(w, "Pulsa con ritmo, no sin parar", 10,
               490.f, 309.f, sf::Color(255, 240, 211), true);
-        texto(w, "ESC: salir", 10, 491.f, 327.f,
+        texto(w,
+              puedeCancelarConEscape() ? "P: pausa | ESC: salir" : "P: pausa",
+              10, 491.f, 327.f,
               sf::Color(255, 240, 211), true);
 
-        if (avisoDuracion_ > 0.f && fase_ == Fase::Jugando)
+        if (avisoDuracion_ > 0.f && fase_ == Fase::Jugando && !pausado_)
         {
             caja(w, 367.f, 345.f, 249.f, 14.f,
                  sf::Color(31, 46, 59, 210));

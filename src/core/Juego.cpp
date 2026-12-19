@@ -137,6 +137,7 @@ Juego::Juego()
     if (auto* menu = dynamic_cast<MenuState*>(pila_.top()))
         configurarMenu(*menu);
 }
+
 void Juego::mostrarMenu()
 {
     static const sf::Font fuenteVacia;
@@ -228,7 +229,7 @@ void Juego::continuarPartida()
 
 void Juego::iniciarPartida()
 {
-    partida_.reiniciar(); 
+    partida_.reiniciar();
     std::vector<DiapositivaIntro> intro = {
         {
             "assets/intro/intro_1.png",
@@ -401,6 +402,12 @@ void Juego::actualizar(float dt)
                              VOLUMEN_MUSICA * dt / 0.8f);   // ~0.8 s
     musica_.setVolume(volumenMusica_);
 
+    // Bug 8: en minijuegos, respetar el slider de Efectos a nivel global.
+    if (dynamic_cast<Minijuego*>(cima) != nullptr)
+        sf::Listener::setGlobalVolume(recursos_.volumenEfectos());
+    else
+        sf::Listener::setGlobalVolume(100.f);
+
     // S3-7: el menu de pausa pidio entrar o salir de pantalla completa
     if (recursos_.tomarPeticionPantalla())
     {
@@ -416,6 +423,7 @@ void Juego::actualizar(float dt)
         mostrarMenu();
     }
 }
+
 void Juego::dibujar()
 {
     ventana_.clear(sf::Color::Black);

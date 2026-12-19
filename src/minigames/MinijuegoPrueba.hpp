@@ -20,13 +20,9 @@ public:
         const std::string& id,
         AlTerminar alTerminar)
         : Minijuego(pila, id, std::move(alTerminar)),
-          texto_(crearTexto(
-              fuente,
-              "MINIJUEGO DE PRUEBA\n\n"
-              "ID: " + id + "\n\n"
-              "ENTER - Completar\n"
-              "ESC - Cancelar",
-              18))
+          fuente_(fuente),
+          idTexto_(id),
+          texto_(crearTexto(fuente, construirTexto(), 18))
     {
         texto_.setPosition({120.f, 110.f});
         texto_.setFillColor(sf::Color::White);
@@ -49,7 +45,8 @@ public:
 
         if (tecla->code == sf::Keyboard::Key::Escape)
         {
-            finalizar(EstadoMinijuego::Cancelado);
+            if (puedeCancelarConEscape())
+                finalizar(EstadoMinijuego::Cancelado);
             return;
         }
 #else
@@ -64,7 +61,8 @@ public:
 
         if (event.key.code == sf::Keyboard::Escape)
         {
-            finalizar(EstadoMinijuego::Cancelado);
+            if (puedeCancelarConEscape())
+                finalizar(EstadoMinijuego::Cancelado);
             return;
         }
 #endif
@@ -87,11 +85,22 @@ public:
         fondo.setFillColor(sf::Color(18, 24, 42, 250));
 
         window.draw(fondo);
+        texto_.setString(construirTexto());
         window.draw(texto_);
 
         window.setView(vistaAnterior);
     }
 
 private:
+    const sf::Font& fuente_;
+    std::string idTexto_;
     sf::Text texto_;
+
+    std::string construirTexto() const
+    {
+        return "MINIJUEGO DE PRUEBA\n\n"
+               "ID: " + idTexto_ + "\n\n"
+               "ENTER - Completar\n" +
+               (puedeCancelarConEscape() ? "ESC - Cancelar" : "");
+    }
 };

@@ -294,6 +294,7 @@ bool Finales::cargarDesdeArchivo(const std::string& ruta)
         }
     }
 
+#ifndef NDEBUG
     // Cada partida debe caer en exactamente un final.
     std::string ejemplo;
     const int malas = revisarCobertura(&ejemplo);
@@ -303,6 +304,7 @@ bool Finales::cargarDesdeArchivo(const std::string& ruta)
                   << "un final. Primera: " << ejemplo << "\n";
         todoBien = false;
     }
+#endif
 
     return todoBien;
 }
@@ -432,10 +434,10 @@ int Finales::revisarCobertura(std::string* ejemplo) const
     const double dopa0  = umbral(UMBRAL_DOPAMINA);
     const double noch0  = umbral(UMBRAL_NOCHES);
 
-    const std::vector<double> saluds   = {0, salud0 - 1, salud0, salud0 + 1, 100};
+    const std::vector<double> saluds    = {0, salud0 - 1, salud0, salud0 + 1, 100};
     const std::vector<double> dopaminas = {0, dopa0 - 1, dopa0, dopa0 + 1, 100};
-    const std::vector<double> noches   = {0, noch0 - 1, noch0, noch0 + 1, 30};
-    const std::vector<double> fiestas  = {0, 1, 2, 3, 4, 5, 6, 7, 10, 30};
+    const std::vector<double> noches    = {0, noch0 - 1, noch0, noch0 + 1, 30};
+    const std::vector<double> fiestas   = {0, 1, 2, 3, 4, 5, 6, 7, 10, 30};
 
     int malas = 0;
 
@@ -516,8 +518,8 @@ ResumenSemestre Finales::resumir(const Notas& notas, const Estadisticas& est,
     for (int i = 0; i < ResumenSemestre::N; ++i)
     {
         const Materia m = static_cast<Materia>(i);
-        r.nota[i]   = notas.nota(m);
-        r.estado[i] = notas.estado(m);
+        r.nota[i]     = notas.nota(m);
+        r.estado[i]   = notas.estado(m);
         r.aprobada[i] = notas.aprobada(m);
     }
 

@@ -1,5 +1,6 @@
 #include "systems/Guardado.hpp"
 
+#include <array>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -149,6 +150,10 @@ bool escribir(const DatosGuardado& d, const std::string& ruta)
         linea("colapso", std::array<int, 3>{ d.durmioEstaNoche ? 1 : 0,
                                              d.nochesSinDormir, d.nochesTotal });
         linea("historial", std::array<int, 2>{ d.fiestas, d.platos });
+        out << "usos";
+        for (const auto& u : d.usos)
+            out << ' ' << u.first << ' ' << u.second;
+        out << '\n';
         out << "casa " << d.ordenCasa << ' ' << (d.lavoHoy ? 1 : 0) << ' '
             << (d.fueDiscoteca ? 1 : 0) << '\n';
         out << "escena " << d.escena << '\n';
@@ -159,11 +164,18 @@ bool escribir(const DatosGuardado& d, const std::string& ruta)
             return false;
     }
 
+    std::error_code remEc;
     std::filesystem::rename(temporal, destino, ec);
     if (ec)
     {
-        std::filesystem::remove(temporal, ec);
-        return false;
+        // En Windows/MinGW, rename puede fallar si el destino ya existe.
+        std::filesystem::remove(destino, remEc);
+        std::filesystem::rename(temporal, destino, ec);
+        if (ec)
+        {
+            std::filesystem::remove(temporal, remEc);
+            return false;
+        }
     }
     return true;
 }
@@ -270,6 +282,29 @@ bool leer(DatosGuardado& d, const std::string& ruta)
     if (nuevo.nochesSinDormir < 0 || nuevo.nochesTotal < 0 || nuevo.fiestas < 0 || nuevo.platos < 0)
         return false;
 
+    {
+        const auto it = campos.find("usos");
+        if (it != campos.end())
+        {
+            if (it->second.size() % 2 != 0)
+                return false;
+            try
+            {
+                for (std::size_t i = 0; i < it->second.size(); i += 2)
+                {
+                    const int n = std::stoi(it->second[i + 1]);
+                    if (n < 0)
+                        return false;
+                    nuevo.usos.emplace_back(it->second[i], n);
+                }
+            }
+            catch (...)
+            {
+                return false;
+            }
+        }
+    }
+
     d = nuevo;
     return true;
 }
@@ -280,4 +315,4 @@ void borrar(const std::string& ruta)
     std::filesystem::remove(ruta, ec);
 }
 
-}   // namespace Guardado
+}

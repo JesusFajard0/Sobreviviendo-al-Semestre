@@ -14,7 +14,7 @@
 namespace
 {
     constexpr unsigned ESCALA_TEXTO     = 2;
-    constexpr float    ALCANCE          = 80.f;
+    constexpr float    ALCANCE          = 28.f;   // antes 80.f: evita hablar desde muy lejos
     constexpr float    ALTO_IMAGEN      = 76.f;
     constexpr float    ALTO_IMAGEN_HOJA = 66.f;
     constexpr float    DURACION_FRAME   = 0.35f;
@@ -753,5 +753,6 @@ void Npc::dibujar(sf::RenderWindow& ventana, const sf::Font& fuente) const
 
     ventana.draw(texto);
 
-    Interactuable::dibujar(ventana, fuente);
+    // No llamar a Interactuable::dibujar: ya dibujamos el contorno amarillo aquí
+    // y el [E] arriba de la cabeza se dibuja desde EstadoExploracion.
 }

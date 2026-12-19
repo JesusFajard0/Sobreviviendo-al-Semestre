@@ -61,6 +61,11 @@ private:
     std::optional<std::string> destinoBusAlCerrar_;
     std::optional<std::string> destinoBusPendiente_;
     float esperaCierreEscena_ = 0.f;
+
+    // Espera de 2.6 s mostrando la tarjeta de estadísticas antes de lanzar el colapso.
+    float esperaColapso_    = 0.f;
+    bool  esperandoColapso_ = false;
+
     void cambiarEscena(const std::string& id);
     void aplicarFondo();
     void abrirMenuDestinos();
@@ -109,7 +114,8 @@ private:
     void revisarEventosTiempo();
 
     // S2-4: si alguna estadistica llego al extremo, hay colapso (pierde un bloque).
-    void revisarColapso();
+    void procesarEventoTiempo(EventoTiempo ev, std::string* avisoExtra = nullptr);
+    bool revisarColapso(float dt);   // true = esperando, no seguir con el resto del update
     void mostrarColapso(const std::string& texto);
 
     // S3-5: despues del examen final: notas, estadisticas y el final que le toco.
@@ -213,6 +219,7 @@ private:
     bool avisoExamenMostradoHoy = false;
     bool avisoOlvidoExamenMostradoHoy = false;
     bool faltaClaseVerificadaHoy = false;
+    Bloque bloqueAnterior_ = static_cast<Bloque>(-1);
 
     // Para controlar la paginación interactiva del manual del estudiante
     int paginaManual_ = 0;
@@ -242,3 +249,4 @@ private:
     std::string escenaRevisada_;                    // ultima escena cuyo mensaje se reviso
     std::array<int, static_cast<int>(Materia::Cantidad)> huellaNotas_{};   // para refrescar el rastro
 };
+ 
