@@ -24,7 +24,7 @@ Escena::Escena(const DatosEscena& datos,
         {
             sf::RectangleShape obstaculo(sf::Vector2f(r.ancho, r.alto));
             obstaculo.setPosition(sf::Vector2f(r.x, r.y));
-            obstaculo.setFillColor(sf::Color(120, 120, 130));
+            obstaculo.setFillColor(sf::Color(120, 120, 130, 150));
 
             obstaculos_.push_back(obstaculo);
         }
@@ -55,6 +55,22 @@ void Escena::ponerFondo(const sf::Texture& textura)
     tieneFondo_ = true;
 }
 
+
+void Escena::agregarColision(float x, float y, float ancho, float alto)
+{
+    sf::RectangleShape obstaculo(sf::Vector2f(ancho, alto));
+    obstaculo.setPosition(sf::Vector2f(x, y));
+    obstaculo.setFillColor(sf::Color(120, 120, 130, 150));
+
+    obstaculos_.push_back(obstaculo);
+}
+
+void Escena::quitarUltimaColision()
+{
+    if (!obstaculos_.empty())
+        obstaculos_.pop_back();
+}
+
 void Escena::dibujar(sf::RenderWindow& ventana, const sf::Font& fuente, bool verColisiones) const
 {
     ventana.draw(fondo_);
@@ -68,16 +84,28 @@ void Escena::dibujar(sf::RenderWindow& ventana, const sf::Font& fuente, bool ver
             ventana.draw(obstaculo);
     }
 
-    if (puerta_)
+    if (puerta_ && verFormas)
     {
-        if (verFormas)
-            puerta_->dibujar(ventana, fuente);                // forma + [E]
-        else
-            puerta_->Interactuable::dibujar(ventana, fuente); // solo [E]
+        puerta_->dibujar(ventana, fuente);
     }
 }
 
 sf::FloatRect Escena::limites() const
 {
     return crearRect(0.f, 0.f, ANCHO_VISTA, ALTO_VISTA);
+}
+
+std::size_t Escena::agregarColisionMueble(float x, float y, float ancho, float alto)
+{
+    agregarColision(x, y, ancho, alto);
+    return obstaculos_.size() - 1;
+}
+
+void Escena::moverColision(std::size_t indice, float x, float y, float ancho, float alto)
+{
+    if (indice >= obstaculos_.size())
+        return;
+
+    obstaculos_[indice].setPosition(sf::Vector2f(x, y));
+    obstaculos_[indice].setSize(sf::Vector2f(ancho, alto));
 }

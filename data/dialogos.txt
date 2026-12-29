@@ -1,0 +1,46 @@
+# dialogo | idDialogo | hablante | texto
+#
+# Cada linea es una frase. Las frases con el mismo idDialogo forman una
+# conversacion, en el orden en que aparecen en este archivo.
+# El texto no puede llevar el caracter "|". El hablante puede ir vacio
+# (narracion). Los NPCs de data/npcs.txt apuntan a un idDialogo.
+
+dialogo | estudiante_patio | Ari | ¡Hola! ¿Eres nuevo por aquí? Se nota por la cara de susto.
+dialogo | estudiante_patio | Ari | Un consejo: llega temprano a las clases, las faltas se acumulan, A y los perros del cafetin estan muy buenos.
+dialogo | estudiante_patio | Ari | Bueno ya vi mi nota del parcial, ni modo a comer.
+
+dialogo | bibliotecaria | Patricia | Shhh... aquí se viene a estudiar, no a conversar.
+dialogo | bibliotecaria | Patricia | Estudiar en la biblioteca rinde más que en casa, pero cansa.
+
+dialogo | estudiante_biblioteca | Luis | A ver, un quiz rápido: si es jueves en la madrugada y tienes el parcial el viernes y cero de energía, ¿qué haces primero?
+dialogo | estudiante_biblioteca | Luis | Claro, pues eso: dormir o recuperar energía antes de quemarte. Si llegas frito, ni las fórmulas te ayudan y hasta puedes colapsarte.
+
+dialogo | cafetero | Jesus | ¡Bienvenido a la cafetería! Aquí se come barato.
+dialogo | cafetero | Jesus | Con el estómago vacío no se aprende nada, aprovecha.
+
+dialogo | profesor_calculo | Derwis | Buenos días. El primer parcial es el viernes de la semana 3.
+dialogo | profesor_calculo | Derwis | Derivadas, límites e integrales. Les recomiendo no dejarlo para el final.
+
+dialogo | profesor_fisica | Carlos Jaime | Epale mi pana, la física no se aprende leyendo, hay que resolver ejercicios.
+dialogo | profesor_fisica | Carlos Jaime | El parcial cae en la semana 5. Ya tienen el tiempo contado.
+
+dialogo | profesor_programacion | Mujica | A programar solo se aprende programando.
+dialogo | profesor_programacion | Mujica | El examen final es en la semana 8. 
+dialogo | profesor_programacion | Mujica | Aunque siempre está la opción de pasar la materia por combate contra mí.
+
+dialogo | companero_piso | Daniel | Epale. Si no lavas los platos, yo tampoco los lavo.
+dialogo | companero_piso | Daniel | Hagamos un trato: lavas los platos y yo te paso 5 de lo que me mandan. Pero uno al día, tampoco abuses.
+dialogo | companero_piso | Daniel | Mira el manual del apartamento, trae los límites de cada actividad.
+
+dialogo | fajardo_calculo | Fajardo | Epale pana, si vas a estudiar Cálculo prepara los reflejos para Mata la Integral.
+dialogo | fajardo_calculo | Fajardo | Si te equivocas mucho o te quedas sin tiempo pierdes el bloque y no sumas conocimiento, así que dale con mente fría.
+
+dialogo | fajardo_fisica | Fajardo | Aquí en Física lo pesado es el minijuego de Proyectil.
+dialogo | fajardo_fisica | Fajardo | Calcula bien el ángulo y no dispares a lo loco, que cada estudio fallido es un bloque menos antes del parcial.
+
+dialogo | fajardo_programacion | Fajardo | En Programación te va a tocar el Arcade de Bugs si te pones a estudiar.
+dialogo | fajardo_programacion | Fajardo | Concéntrate en cazar los errores rápido, y si ves que ya estás muy quemado mejor descansa antes de la semana 8.
+
+dialogo | alumno_cartas | Javier | ¿Quieres ver un truco de magia? Escoge una carta mentalmente... no te preocupes, no es trampa, es pura práctica.
+dialogo | alumno_cartas | Javier | La clave de un buen truco con cartas es la distracción y tener las manos limpias, igual que cuando intentas salvar el semestre sin que se te caigan las materias.
+dialogo | alumno_cartas | Javier | Si algún día ves que tu promedio desaparece como por arte de magia... mejor ponte a estudiar antes del parcial.

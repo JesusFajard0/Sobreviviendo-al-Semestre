@@ -5,8 +5,8 @@
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
-#include <utility>
 #include <optional>
+#include <utility>
 
 namespace
 {
@@ -217,6 +217,11 @@ const GestorActividades::Entrada* GestorActividades::buscarEntrada(const std::st
     return tabla_.search(sonda);
 }
 
+GestorActividades::Entrada* GestorActividades::buscarEntradaMut(const std::string& id)
+{
+    return const_cast<Entrada*>(buscarEntrada(id));
+}
+
 const DatosActividad* GestorActividades::buscar(const std::string& id) const
 {
     const Entrada* e = buscarEntrada(id);
@@ -227,6 +232,25 @@ int GestorActividades::usosHoy(const std::string& id) const
 {
     const Entrada* e = buscarEntrada(id);
     return e != nullptr ? e->usosHoy : 0;
+}
+
+std::vector<std::pair<std::string, int>> GestorActividades::usosActuales() const
+{
+    std::vector<std::pair<std::string, int>> r;
+    for (const std::string& id : ids_)
+    {
+        const Entrada* e = buscarEntrada(id);
+        if (e != nullptr && e->usosHoy > 0)
+            r.emplace_back(id, e->usosHoy);
+    }
+    return r;
+}
+
+void GestorActividades::restaurarUso(const std::string& id, int veces)
+{
+    Entrada* e = buscarEntradaMut(id);
+    if (e != nullptr)
+        e->usosHoy = veces < 0 ? 0 : veces;
 }
 
 EstadoActividad GestorActividades::validar(const Entrada& entrada,
@@ -333,6 +357,67 @@ ResultadoActividad GestorActividades::ejecutar(const std::string& id,
 
     return resultado;
 }
+// ---------------------------------------------------------------
+// Actividad realizada sin recompensas.
+// Util para minijuegos de estudio fallidos.
+// ---------------------------------------------------------------
+
+ResultadoActividad GestorActividades::ejecutarSinRecompensa(
+    const std::string& id,
+    const Estadisticas& estadisticas,
+    Tiempo& tiempo)
+{
+    ResultadoActividad resultado;
+
+    const Entrada* entrada = buscarEntrada(id);
+
+    if (entrada == nullptr)
+    {
+        resultado.estado = EstadoActividad::NoExiste;
+        return resultado;
+    }
+
+    // Aplicar las mismas validaciones de la actividad.
+    resultado.estado = validar(
+        *entrada,
+        estadisticas,
+        tiempo
+    );
+
+    if (resultado.estado != EstadoActividad::Disponible)
+        return resultado;
+
+    // La actividad se intento, aunque no fue exitosa.
+    ++entrada->usosHoy;
+
+    resultado.estado = EstadoActividad::Hecha;
+
+    // No modificar energia, estres, dopamina,
+    // salud mental, dinero ni conocimiento.
+
+    // Solamente consumir el tiempo correspondiente.
+    const GastoTiempo gasto = entrada->datos.gasto;
+
+    if (gasto != GastoTiempo::Ninguno)
+    {
+        resultado.evento = tiempo.avanzarBloque();
+
+        while (
+            gasto == GastoTiempo::HastaAmanecer &&
+            resultado.evento == EventoTiempo::Ninguno)
+        {
+            resultado.evento = tiempo.avanzarBloque();
+        }
+
+        // Mantener el funcionamiento de los limites diarios.
+        if (resultado.evento != EventoTiempo::Ninguno)
+        {
+            reiniciarContadores();
+        }
+    }
+
+    return resultado;
+}
 
 void GestorActividades::reiniciarContadores()
 {
@@ -386,3 +471,4 @@ const char* GestorActividades::mensaje(EstadoActividad estado)
         default:                                return "";
     }
 }
+ 

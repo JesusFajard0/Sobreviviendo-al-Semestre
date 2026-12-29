@@ -8,6 +8,7 @@
 //   - ejecutar devuelve un ResultadoActividad con el motivo si no se pudo.
 
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <chainedhash.hpp>   // DeSiGNAR: SeparateChainingHashTable
@@ -39,9 +40,21 @@ public:
                                 Estadisticas& estadisticas,
                                 Tiempo& tiempo,
                                 Materia materiaActiva);
+    // Registra una actividad realizada sin recompensas.
+    // Respeta horarios y limites diarios.
+    // Consume el tiempo configurado, pero no cambia
+    // estadisticas ni conocimiento.
+    ResultadoActividad ejecutarSinRecompensa(
+        const std::string& id,
+        const Estadisticas& estadisticas,
+        Tiempo& tiempo
+    );
 
     // Veces que se hizo hoy. Devuelve 0 si la actividad no existe.
     int usosHoy(const std::string& id) const;
+
+    std::vector<std::pair<std::string, int>> usosActuales() const;
+    void restaurarUso(const std::string& id, int veces);
 
     // Pone en cero los contadores diarios (se llama solo cuando cambia el día).
     void reiniciarContadores();
@@ -51,7 +64,7 @@ public:
 
     // Dinero que envían los padres cada semana. Lo llama quien reciba
     // el evento NuevaSemana.
-    static constexpr float MESADA = 100.f;
+    static constexpr float MESADA = 50.f;
     static float aplicarMesada(Estadisticas& estadisticas);
 
     // Texto corto para mostrar al jugador cuando no se pudo.
@@ -84,6 +97,7 @@ private:
     using Tabla = Designar::SeparateChainingHashTable<Entrada, IgualId>;
 
     const Entrada* buscarEntrada(const std::string& id) const;
+    Entrada* buscarEntradaMut(const std::string& id);
     EstadoActividad validar(const Entrada& entrada,
                             const Estadisticas& estadisticas,
                             const Tiempo& tiempo) const;
@@ -91,3 +105,4 @@ private:
     Tabla                    tabla_;
     std::vector<std::string> ids_;   // para recorrer y reiniciar contadores
 };
+ 
